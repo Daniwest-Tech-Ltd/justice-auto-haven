@@ -128,7 +128,7 @@ const CustomerDashboard = () => {
           <ParticleNetwork />
         </div>
         
-        <Sidebar collapsible="icon" className="relative z-10">
+        <Sidebar collapsible="icon" className="z-20">
           <SidebarContent>
             <SidebarGroup>
               <SidebarGroupLabel>My Dashboard</SidebarGroupLabel>

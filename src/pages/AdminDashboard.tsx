@@ -280,7 +280,7 @@ const AdminDashboard = () => {
           <ParticleNetwork />
         </div>
         
-        <Sidebar collapsible="icon" className="relative z-10">
+        <Sidebar collapsible="icon" className="z-20">
           <SidebarContent>
             <div className="px-3 py-2">
               <h2 className="mb-2 text-lg font-semibold">Admin Dashboard</h2>
