@@ -111,11 +111,11 @@ const Footer = () => {
       </div>
 
       {/* Main Professional Grid */}
-      <div className="container mx-auto px-4 py-24">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-16">
+        <div className="container mx-auto max-w-7xl px-4 py-16 sm:py-20 lg:py-24">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 items-start">
 
           {/* Brand Identity & Newsletter */}
-          <div className="lg:col-span-4 space-y-10">
+          <div className="lg:col-span-4 space-y-8 lg:space-y-10">
             <div className="space-y-4">
               <Link to="/" className="flex items-center gap-3 group">
                 <img src={logo} alt="Justice Ultimate" className="h-14 w-14 object-contain transition-transform duration-500 group-hover:scale-110" />
@@ -132,7 +132,7 @@ const Footer = () => {
             <div className="space-y-6">
               <form onSubmit={handleFooterSearch} className="space-y-4">
                 <p className="text-[10px] font-black uppercase tracking-[0.3em] text-sky-400">Search for a Car</p>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-red" />
                     <Input
@@ -143,7 +143,7 @@ const Footer = () => {
                       onChange={(e) => setFooterSearch(e.target.value)}
                     />
                   </div>
-                  <Button type="submit" className="h-12 px-8 rounded-sm font-black text-[10px] uppercase tracking-[0.3em] bg-brand-red hover:bg-brand-red/90 shadow-xl transition-all text-white border-none">Query</Button>
+                  <Button type="submit" className="h-12 w-full sm:w-auto px-8 rounded-sm font-black text-[10px] uppercase tracking-[0.3em] bg-brand-red hover:bg-brand-red/90 shadow-xl transition-all text-white border-none">Query</Button>
                 </div>
               </form>
 
@@ -154,7 +154,7 @@ const Footer = () => {
                     Subscribe for real-time car updates and arrivals.
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <div className="relative flex-1">
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-red" />
                     <Input
@@ -169,7 +169,7 @@ const Footer = () => {
                   <Button
                     disabled={loading}
                     type="submit"
-                    className="h-12 px-6 rounded-sm font-black text-[10px] uppercase tracking-[0.3em] bg-slate-800 hover:bg-brand-red text-white shadow-xl transition-all duration-500 group border border-slate-700"
+                    className="h-12 w-full sm:w-auto px-6 rounded-sm font-black text-[10px] uppercase tracking-[0.3em] bg-slate-800 hover:bg-brand-red text-white shadow-xl transition-all duration-500 group border border-slate-700"
                   >
                     {loading ? "..." : <Send className="h-4 w-4 transition-transform group-hover:translate-x-1" />}
                   </Button>
@@ -216,7 +216,7 @@ const Footer = () => {
 
           {/* Contact Us */}
           <div className="lg:col-span-4 space-y-10">
-            <div className="bg-slate-950/70 p-8 rounded-md border border-slate-800 space-y-8 relative overflow-hidden group">
+            <div className="bg-slate-950/70 p-6 sm:p-8 rounded-2xl border border-slate-800 space-y-8 relative overflow-hidden group">
               <div className="absolute top-0 right-0 h-32 w-32 bg-brand-red/5 rounded-full blur-3xl pointer-events-none group-hover:bg-brand-red/10 transition-colors" />
               <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-brand-red">Contact Us</h4>
 
@@ -271,9 +271,9 @@ const Footer = () => {
 
       {/* Global Compliance & Mobile Bar */}
       <div className="border-t border-slate-800 bg-slate-950/50">
-        <div className="container mx-auto px-4 py-10">
+        <div className="container mx-auto max-w-7xl px-4 py-8 sm:py-10">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-10">
-            <div className="flex flex-wrap justify-center lg:justify-start gap-x-10 gap-y-6">
+            <div className="flex flex-wrap justify-center lg:justify-start gap-x-8 sm:gap-x-10 gap-y-4 sm:gap-y-6">
               {[
                 { label: "Our Story", path: "/about" },
                 { label: "Terms of Use", path: "/terms" },
@@ -354,7 +354,7 @@ const Footer = () => {
                 <h4 className="text-[9px] font-black uppercase tracking-[0.5em] text-slate-300 group-hover:text-brand-red transition-colors">Our Companies</h4>
                 <div className="h-[1px] w-4 bg-slate-600" />
              </div>
-             <div className="flex items-center gap-12">
+                <div className="flex flex-wrap items-center justify-center gap-8 sm:gap-12">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <a href="https://www.justiceautomotive.co.ke" target="_blank" rel="noopener noreferrer" className="hover:scale-110 transition-all duration-500 opacity-85 hover:opacity-100">
@@ -395,7 +395,7 @@ const Footer = () => {
         {/* Inner Content Surface */}
         <div className="absolute inset-[1.5px] bg-slate-950 pointer-events-none" />
 
-        <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6 text-[10px] font-black uppercase tracking-[0.3em] text-slate-300 relative z-10">
+        <div className="container mx-auto max-w-7xl px-4 flex flex-col md:flex-row justify-between items-center gap-5 sm:gap-6 text-center md:text-left text-[10px] font-black uppercase tracking-[0.3em] text-slate-300 relative z-10">
           <div className="flex items-center gap-3">
              <Shield className="h-4 w-4 text-brand-red" />
              <p>© 2026 Justice Ultimate Automobiles. Official Car Dealer.</p>

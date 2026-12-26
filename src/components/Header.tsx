@@ -17,6 +17,7 @@ import { applyTheme } from "@/lib/theme";
 import { BusinessHours } from "./BusinessHours";
 import { ChristmasHat } from "./SeasonalEffects";
 import ParticleNetwork from "./ParticleNetwork";
+import WhatsAppCarRequest from "./WhatsAppCarRequest";
 import {
   Drawer,
   DrawerClose,
@@ -77,8 +78,7 @@ const Header = () => {
       try {
         let q = supabase
           .from("cars")
-          .select("id, make, model, year, price")
-          .eq("status", "available")
+          .select("id, make, model, year, price, status")
           .order("created_at", { ascending: false })
           .limit(5);
         q = applyCarSearchFilter(q, trimmed);
@@ -419,22 +419,7 @@ const Header = () => {
                     </button>
                   </div>
                 ) : (
-                  <div className="p-3 flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-slate-600 dark:text-slate-300">
-                      Can&apos;t find the car you&apos;re looking for? Ask us on WhatsApp.
-                    </span>
-                    <a
-                      href={`https://wa.me/254701460110?text=${encodeURIComponent(
-                        `Hello Justice Ultimate Automobiles, I am looking for: ${headerSearch.trim()}`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="Ask on WhatsApp"
-                      className="inline-flex items-center justify-center h-6 w-6 rounded-full overflow-hidden hover:scale-110 transition-transform shrink-0"
-                    >
-                      <img src="/images/wicon.jfif" alt="WhatsApp" className="h-5 w-5 object-cover rounded-full" />
-                    </a>
-                  </div>
+                  <WhatsAppCarRequest searchTerm={headerSearch} compact />
                 )}
               </div>
             )}
@@ -720,22 +705,7 @@ const Header = () => {
                   </button>
                 </div>
               ) : (
-                <div className="p-3 flex items-center justify-between gap-3">
-                  <span className="text-sm text-slate-600 dark:text-slate-300">
-                    Can&apos;t find the car you&apos;re looking for? Ask us on WhatsApp.
-                  </span>
-                  <a
-                    href={`https://wa.me/254701460110?text=${encodeURIComponent(
-                      `Hello Justice Ultimate Automobiles, I am looking for: ${headerSearch.trim()}`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Ask about a car on WhatsApp"
-                    className="inline-flex items-center justify-center h-8 w-8 rounded-full overflow-hidden hover:scale-110 transition-transform shrink-0"
-                  >
-                    <img src="/images/wicon.jfif" alt="WhatsApp" className="h-7 w-7 object-cover rounded-full" />
-                  </a>
-                </div>
+                <WhatsAppCarRequest searchTerm={headerSearch} compact />
               )}
             </div>
           )}
