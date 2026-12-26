@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { BarChart3, Car, Users, DollarSign, Ban, Trash2, Search, FileText, Eye, EyeOff, RefreshCw, Shield, Activity } from "lucide-react";
+import { BarChart3, Car, Users, DollarSign, Ban, Trash2, Search, FileText, Eye, EyeOff, RefreshCw, Shield, Activity, Package, MessageSquare } from "lucide-react";
 import { useAuth, getGreeting } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
