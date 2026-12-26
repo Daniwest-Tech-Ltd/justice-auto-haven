@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,20 +33,37 @@ export const CarCard = memo(({ car, isWhitelisted, onToggleWishlist, onQuickView
 }) => {
   const navigate = useNavigate();
   const [currentIdx, setCurrentIdx] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
 
   const getImages = (item: any): string[] => {
-    if (item.main_images) {
-      const parsed = typeof item.main_images === "string" ? JSON.parse(item.main_images) : item.main_images;
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-    if (item.images) {
-      const parsed = typeof item.images === "string" ? JSON.parse(item.images) : item.images;
-      return Array.isArray(parsed) && parsed.length > 0 ? parsed : ["/placeholder.svg"];
-    }
-    return ["/placeholder.svg"];
+    const imageSources = [item.main_images, item.images, item.additional_images].flatMap((source) => {
+      if (!source) return [];
+      try {
+        const parsed = typeof source === "string" ? JSON.parse(source) : source;
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    });
+
+    const validImages = Array.from(
+      new Set(imageSources.filter((src): src is string => typeof src === "string" && src.trim().length > 0))
+    );
+
+    return validImages.length > 0 ? validImages : ["/placeholder.svg"];
   };
 
   const images = getImages(car);
+
+  useEffect(() => {
+    if (!isHovered || images.length <= 1) return;
+
+    const timer = window.setInterval(() => {
+      setCurrentIdx((prev) => (prev + 1) % images.length);
+    }, 1800);
+
+    return () => window.clearInterval(timer);
+  }, [isHovered, images.length]);
 
   const nextImg = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -75,7 +92,12 @@ export const CarCard = memo(({ car, isWhitelisted, onToggleWishlist, onQuickView
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full group border border-slate-200 dark:border-slate-800">
       {/* Image Container */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800" onClick={handleZoom}>
+      <div
+        className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800"
+        onClick={handleZoom}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
         <img
           src={images[currentIdx]}
           alt={`${car.year} ${car.make} ${car.model}`}

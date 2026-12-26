@@ -134,7 +134,12 @@ const CUSTOMER_WITNESSES = [
 const AdvertCarTile = ({ car, onSelect }: { car: any; onSelect: () => void }) => {
   const allImages: string[] = Array.from(
     new Set(
-      [car.image_url, ...(Array.isArray(car.images) ? car.images : [])].filter(
+      [
+        car.image_url,
+        ...(Array.isArray(car.images) ? car.images : []),
+        ...(Array.isArray(car.main_images) ? car.main_images : []),
+        ...(Array.isArray(car.additional_images) ? car.additional_images : []),
+      ].filter(
         (src): src is string => typeof src === "string" && src.trim().length > 0
       )
     )
@@ -169,9 +174,9 @@ const AdvertCarTile = ({ car, onSelect }: { car: any; onSelect: () => void }) =>
       onClick={onSelect}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="group w-full flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-red/70 shadow-sm hover:shadow-xl transition-all duration-300 text-left overflow-hidden"
+      className="group min-w-0 w-full rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/10 hover:border-brand-red/70 shadow-lg hover:shadow-2xl transition-all duration-300 text-left overflow-hidden"
     >
-      <div className="relative h-20 w-28 sm:h-20 sm:w-28 md:h-22 md:w-32 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+      <div className="relative aspect-[16/9] overflow-hidden bg-slate-800">
         {images.map((src, idx) => (
           <img
             key={`${car.id}-img-${idx}`}
@@ -199,7 +204,7 @@ const AdvertCarTile = ({ car, onSelect }: { car: any; onSelect: () => void }) =>
         )}
       </div>
 
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 space-y-1 p-2.5 sm:p-3">
         <div className="flex items-center justify-between gap-1.5">
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-red/10 text-brand-red">
             Hot Deal
@@ -208,13 +213,13 @@ const AdvertCarTile = ({ car, onSelect }: { car: any; onSelect: () => void }) =>
             {car.year}
           </span>
         </div>
-        <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-brand-red transition-colors">
+        <p className="text-xs sm:text-sm font-bold text-white truncate group-hover:text-brand-red transition-colors">
           {car.make} {car.model}
         </p>
-        <p className="text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400 truncate">
+        <p className="text-xs sm:text-sm font-extrabold text-red-400 truncate">
           KSh {Number(car.price || 0).toLocaleString()}
         </p>
-        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+        <p className="text-[10px] text-slate-400 truncate">
           From KSh 20,000/mo • View →
         </p>
       </div>
@@ -248,29 +253,15 @@ const Home = () => {
     queryFn: async () => {
       const { data } = await supabase
         .from("cars")
-        .select("id, make, model, year, price, image_url, images, body_type, is_featured, views_count")
-        .eq("status", "available")
-        .order("views_count", { ascending: false, nullsFirst: false })
-        .order("is_featured", { ascending: false })
+        .select("id, make, model, year, price, images, status, created_at")
         .order("created_at", { ascending: false })
         .limit(40);
-      return data || [];
+      return (data || []).filter(
+        (car) => !["sold", "draft", "cancelled"].includes(car.status || "")
+      );
     },
     staleTime: 5 * 60 * 1000,
   });
-
-  const topFourTrendingCars = (() => {
-    if (trendingPool.length <= 4) return trendingPool;
-    const pool = [...trendingPool];
-    // Deterministic shuffle per 30-minute slot so 4 market-trend cars rotate silently
-    let seed = trendSlot + 1337;
-    for (let i = pool.length - 1; i > 0; i--) {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      const j = seed % (i + 1);
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    return pool.slice(0, 4);
-  })();
 
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -301,6 +292,21 @@ const Home = () => {
     },
     staleTime: 2 * 60 * 1000,
   });
+
+  const topFourTrendingCars = (() => {
+    const showcasePool = trendingPool.length > 0 ? trendingPool : featuredCars;
+    if (showcasePool.length <= 4) return showcasePool;
+
+    const pool = [...showcasePool];
+    // Deterministic shuffle per 30-minute slot so 4 market-trend cars rotate silently
+    let seed = trendSlot + 1337;
+    for (let i = pool.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const j = seed % (i + 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 4);
+  })();
 
   const { data: brands = [] } = useQuery({
     queryKey: ["brands"],
@@ -448,23 +454,6 @@ const Home = () => {
         })}
       </script>
 
-      {/* Just Below Header: 4 Horizontal Market-Trend Advert Car Tiles */}
-      {topFourTrendingCars.length > 0 && (
-        <section className="w-full bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 py-3 sm:py-4 relative z-30">
-          <div className="container mx-auto px-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {topFourTrendingCars.map((car: any) => (
-                <AdvertCarTile
-                  key={car.id}
-                  car={car}
-                  onSelect={() => navigate(`/car/${car.id}`)}
-                />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* Top Countrywide & Gift Delivery Banner */}
       <div className="bg-slate-950 text-white py-2.5 overflow-hidden border-b border-white/10 relative z-30">
         <div className="flex whitespace-nowrap animate-marquee-professional">
@@ -523,7 +512,29 @@ const Home = () => {
           <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/45 to-slate-950/75 z-10" />
         </div>
 
-        <div className="container mx-auto px-4 py-10 sm:py-14 relative z-20">
+        <div className="container mx-auto px-4 py-4 sm:py-6 relative z-20">
+          {topFourTrendingCars.length > 0 && (
+            <div className="mb-4 sm:mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2">
+                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.18em] text-white/75">
+                  Featured right now
+                </p>
+                <span className="text-[10px] sm:text-xs font-semibold text-white/60">
+                  Live rotation · every 30 min
+                </span>
+              </div>
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                {topFourTrendingCars.map((car: any) => (
+                  <AdvertCarTile
+                    key={car.id}
+                    car={car}
+                    onSelect={() => navigate(`/car/${car.id}`)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Horizontal Opaque Clear Hero Tile */}
           <div className="w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl animate-in slide-in-from-bottom-6 fade-in duration-700">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
