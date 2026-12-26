@@ -135,13 +135,13 @@ const About = () => {
           {/* Strategic Roadmap - 2026 and Beyond */}
           <section className="space-y-12">
              <div className="text-center space-y-4">
-                <h2 className="text-3xl font-black uppercase tracking-tight italic text-slate-900">Our Future <br/> <span className="text-brand-red">Plans.</span></h2>
+                <h2 className="text-3xl font-black uppercase tracking-tight italic text-slate-900 dark:text-white">Our Future <br/> <span className="text-brand-red">Plans.</span></h2>
                 <div className="h-1.5 w-24 bg-brand-red mx-auto rounded-full" />
              </div>
 
              <div className="grid md:grid-cols-2 gap-16 text-sm text-muted-foreground leading-loose font-medium text-justify">
                 <div className="space-y-6">
-                   <h4 className="text-lg font-black uppercase text-slate-900 flex items-center gap-3">
+                   <h4 className="text-lg font-black uppercase text-slate-900 dark:text-white flex items-center gap-3">
                       <div className="h-6 w-1 bg-brand-red" />
                       Easy Online Buying
                    </h4>
@@ -153,7 +153,7 @@ const About = () => {
                    </p>
                 </div>
                 <div className="space-y-6">
-                   <h4 className="text-lg font-black uppercase text-slate-900 flex items-center gap-3">
+                   <h4 className="text-lg font-black uppercase text-slate-900 dark:text-white flex items-center gap-3">
                       <div className="h-6 w-1 bg-brand-red" />
                       Electric and Hybrid Cars
                    </h4>
@@ -237,15 +237,15 @@ const About = () => {
           </section>
 
           {/* Corporate Responsibility - Giving Back */}
-          <section className="bg-slate-50 p-12 md:p-16 rounded-[40px] border border-slate-200 space-y-12">
-             <div className="flex flex-col md:flex-row justify-between items-end gap-6 border-b border-slate-200 pb-8">
+          <section className="bg-slate-50 dark:bg-slate-900 p-12 md:p-16 rounded-[40px] border border-slate-200 dark:border-slate-800 space-y-12">
+             <div className="flex flex-col md:flex-row justify-between items-end gap-6 border-b border-slate-200 dark:border-slate-800 pb-8">
                 <div className="space-y-2">
                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-brand-red">Giving Back</p>
-                   <h2 className="text-3xl font-black uppercase tracking-tighter italic text-slate-900 leading-none">Our Community <br/> <span className="text-brand-red">Work.</span></h2>
+                   <h2 className="text-3xl font-black uppercase tracking-tighter italic text-slate-900 dark:text-white leading-none">Our Community <br/> <span className="text-brand-red">Work.</span></h2>
                 </div>
                 <div className="flex gap-4">
-                   <div className="h-12 w-12 rounded-full border border-slate-300 flex items-center justify-center"><CheckCircle className="h-6 w-6 text-brand-red" /></div>
-                   <div className="h-12 w-12 rounded-full border border-slate-300 flex items-center justify-center"><Globe className="h-6 w-6 text-brand-red" /></div>
+                   <div className="h-12 w-12 rounded-full border border-slate-300 dark:border-slate-700 flex items-center justify-center"><CheckCircle className="h-6 w-6 text-brand-red" /></div>
+                   <div className="h-12 w-12 rounded-full border border-slate-300 dark:border-slate-700 flex items-center justify-center"><Globe className="h-6 w-6 text-brand-red" /></div>
                 </div>
              </div>
 
@@ -261,20 +261,20 @@ const About = () => {
                       We also care about safety on our roads. We use some of our profits to teach our customers how to drive safely and to show people how important it is to check their cars regularly. We believe that safer roads make life better for everyone.
                    </p>
                 </div>
-                <div className="lg:col-span-4 bg-white p-8 rounded-3xl border border-slate-100 shadow-xl space-y-6">
-                   <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">Our Main Projects</h4>
+                <div className="lg:col-span-4 bg-white dark:bg-slate-950 p-8 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl space-y-6">
+                   <h4 className="text-xs font-black uppercase tracking-widest text-slate-900 dark:text-white">Our Main Projects</h4>
                    <ul className="space-y-4">
                       <li className="flex gap-3 items-start">
                          <div className="h-1.5 w-1.5 rounded-full bg-brand-red mt-1.5 shrink-0" />
-                         <p className="text-[10px] font-bold uppercase tracking-tight leading-relaxed text-slate-500">Mechanic Training: Helping 50+ students every year.</p>
+                         <p className="text-[10px] font-bold uppercase tracking-tight leading-relaxed text-slate-500 dark:text-slate-300">Mechanic Training: Helping 50+ students every year.</p>
                       </li>
                       <li className="flex gap-3 items-start">
                          <div className="h-1.5 w-1.5 rounded-full bg-brand-red mt-1.5 shrink-0" />
-                         <p className="text-[10px] font-bold uppercase tracking-tight leading-relaxed text-slate-500">Safe Driving: Free workshops for our customers.</p>
+                         <p className="text-[10px] font-bold uppercase tracking-tight leading-relaxed text-slate-500 dark:text-slate-300">Safe Driving: Free workshops for our customers.</p>
                       </li>
                       <li className="flex gap-3 items-start">
                          <div className="h-1.5 w-1.5 rounded-full bg-brand-red mt-1.5 shrink-0" />
-                         <p className="text-[10px] font-bold uppercase tracking-tight leading-relaxed text-slate-500">Eco-Friendly: Supporting electric car charging stations.</p>
+                         <p className="text-[10px] font-bold uppercase tracking-tight leading-relaxed text-slate-500 dark:text-slate-300">Eco-Friendly: Supporting electric car charging stations.</p>
                       </li>
                    </ul>
                 </div>

@@ -63,58 +63,14 @@ export const SunEffect = () => {
 };
 
 /**
- * Snowfall effect for Christmas season
+ * Snowfall effect disabled across all pages
  */
-export const Snowfall = () => {
-  const { showSnow } = useSeasonalEffects();
-
-  if (!showSnow) return null;
-
-  return (
-    <div className="fixed inset-0 pointer-events-none z-40 overflow-hidden">
-      {[...Array(50)].map((_, i) => (
-        <div
-          key={i}
-          className="snowflake"
-          style={{
-            left: `${Math.random() * 100}vw`,
-            animationDuration: `${2 + Math.random() * 3}s`,
-            animationDelay: `${Math.random() * 3}s`,
-            opacity: Math.random() * 0.6 + 0.3,
-          }}
-        />
-      ))}
-    </div>
-  );
-};
+export const Snowfall = () => null;
 
 /**
- * Dashboard snowfall effect (uses emoji snowflakes)
+ * Dashboard snowfall effect disabled across all pages
  */
-export const DashboardSnowfall = () => {
-  const { showSnow } = useSeasonalEffects();
-
-  if (!showSnow) return null;
-
-  return (
-    <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
-      {[...Array(50)].map((_, i) => (
-        <div
-          key={i}
-          className="absolute text-white opacity-80 animate-snowfall"
-          style={{
-            left: `${Math.random() * 100}%`,
-            animationDelay: `${Math.random() * 5}s`,
-            animationDuration: `${5 + Math.random() * 10}s`,
-            fontSize: `${8 + Math.random() * 12}px`,
-          }}
-        >
-          ❄
-        </div>
-      ))}
-    </div>
-  );
-};
+export const DashboardSnowfall = () => null;
 
 /**
  * Christmas hat overlay for logo

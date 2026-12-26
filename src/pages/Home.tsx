@@ -1,44 +1,143 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import {
-  Car, Globe, Zap, Users, Search,
-  CheckCircle, Heart, ArrowRight,
-  Clock, DollarSign, Settings, Phone, Gauge, Mail,
-  Activity, ShieldCheck, Briefcase, Flame, MapPin,
-  Navigation, Calendar, ChevronRight, Headphones, Star,
-  Trophy, Shield,
-  ArrowUpRight, CreditCard, RefreshCw, Eye, Maximize2
+  Car, Search, ArrowRight, Clock, Phone, ShieldCheck,
+  MapPin, Star, CreditCard, RefreshCw, Sparkles, Tag,
+  CheckCircle2, Gift, Truck, FileCheck, BellRing, MessageCircle, Globe
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { getCurrentSale } from "@/lib/currentSale";
 import specialOffer from "@/assets/special-offer.png";
 import QuickViewModal from "@/components/QuickViewModal";
-import ParticleNetwork from "@/components/ParticleNetwork";
-import { LiveViewers, StockUrgency } from "@/components/SocialProof";
+import BrandMarquee from "@/components/BrandMarquee";
 import { useAuth } from "@/hooks/useAuth";
 import { CarCard } from "@/components/CarCard";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import SEO from "@/components/SEO";
+import WhatsAppCarRequest from "@/components/WhatsAppCarRequest";
+import { applyCarSearchFilter } from "@/lib/carSearch";
+
+const QUICK_SEARCH_TAGS = [
+  { label: "Toyota", query: "Toyota", brand: "Toyota" },
+  { label: "Mazda", query: "Mazda", brand: "Mazda" },
+  { label: "Subaru", query: "Subaru", brand: "Subaru" },
+  { label: "Mercedes-Benz", query: "Mercedes", brand: "" },
+  { label: "Nissan", query: "Nissan", brand: "Nissan" },
+  { label: "SUVs & 4x4", query: "SUV", brand: "" },
+];
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: "01",
+    icon: Car,
+    title: "Choose Your Car Online",
+    desc: "Browse our verified catalogue and pick your vehicle—for yourself or as a surprise gift.",
+  },
+  {
+    step: "02",
+    icon: FileCheck,
+    title: "We Handle All Paperwork",
+    desc: "Registration, logbook transfer, NTSA plates, and service records done remotely.",
+  },
+  {
+    step: "03",
+    icon: BellRing,
+    title: "Track Live Updates",
+    desc: "Follow real-time progress on registration, logbook processing, and plate assignment.",
+  },
+  {
+    step: "04",
+    icon: Truck,
+    title: "Delivered to Your Doorstep",
+    desc: "Delivered anywhere in Kenya within 7 working days for a small, transparent fee.",
+  },
+];
+
+const PLATE_MARQUEE_ITEMS = [
+  {
+    src: "/images/kd.jpg",
+    title: "KD Showroom Trade Plates",
+    subtitle: "Dealer & Showroom Transit Plates",
+    badge: "Showroom Ready",
+  },
+  {
+    src: "/images/ke.jfif",
+    title: "NTSA KE Series Plates",
+    subtitle: "Official Private Vehicle Registration",
+    badge: "NTSA Verified",
+  },
+  {
+    src: "/images/kd.jpg",
+    title: "KD / Parastatal & Fleet",
+    subtitle: "Full Registration & Logbook Handling",
+    badge: "Fast Processing",
+  },
+  {
+    src: "/images/ke.jfif",
+    title: "Live Plate Tracking",
+    subtitle: "Real-Time Updates Until Doorstep Delivery",
+    badge: "7 Working Days",
+  },
+];
+
+const PARTNER_BANKS = [
+  "Kingdom Bank",
+  "Absa Bank",
+  "I&M Bank",
+  "KCB Bank",
+  "NCBA Bank",
+  "Co-operative Bank",
+  "Stanbic & More",
+];
+
+const CUSTOMER_WITNESSES = [
+  {
+    image: "/images/testimonials/customer-first-car.jpg",
+    tag: "First Car Buyer",
+    name: "Faith Wanjiku",
+    location: "Nairobi",
+    quote:
+      "I bought my very first car with a deposit of KSh 100,000 and easy monthly installments. The team walked me through every step without any hidden fees.",
+  },
+  {
+    image: "/images/testimonials/customer-upgrade.jpg",
+    tag: "Trade-In & Upgrade",
+    name: "Brian Ochieng",
+    location: "Westlands, Nairobi",
+    quote:
+      "Traded in my old car and got 80% business financing through their partner bank. I drove out in my SUV upgrade in less than 48 hours.",
+  },
+  {
+    image: "/images/testimonials/customer-service.jpg",
+    tag: "Customer Service & Delivery",
+    name: "Grace & Peter Kamau",
+    location: "Kiambu",
+    quote:
+      "We ordered from home and received live updates on our logbook and NTSA plates. The car arrived right at our doorstep within 7 working days.",
+  },
+  {
+    image: "/images/testimonials/customer-aftersales.jpg",
+    tag: "After-Sales Service",
+    name: "Hassan Bakari",
+    location: "Mombasa",
+    quote:
+      "Even months after delivery, their after-sales support team checks in and helps with service reminders. Truly professional and trustworthy.",
+  },
+];
 
 const Home = () => {
   const sale = getCurrentSale();
-  const [featuredCars, setFeaturedCars] = useState<any[]>([]);
-  const [brands, setBrands] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedHomeSearch, setDebouncedHomeSearch] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const [selectedBrand, setSelectedBrand] = useState("");
-  const [promo1Flipped, setPromo1Flipped] = useState(false);
-  const [promo2Flipped, setPromo2Flipped] = useState(false);
 
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [selectedCar, setSelectedCar] = useState<any>(null);
@@ -48,21 +147,57 @@ const Home = () => {
   const { toast } = useToast();
   const { user } = useAuth();
 
+  const { data: featuredCars = [] } = useQuery({
+    queryKey: ["home-featured-cars"],
+    queryFn: async () => {
+      const { data: featuredData } = await supabase
+        .from("cars")
+        .select("*")
+        .eq("is_featured", true)
+        .eq("status", "available")
+        .order("created_at", { ascending: false })
+        .limit(12);
+
+      if (featuredData && featuredData.length > 0) {
+        return featuredData;
+      }
+
+      const { data: latestData } = await supabase
+        .from("cars")
+        .select("*")
+        .eq("status", "available")
+        .order("created_at", { ascending: false })
+        .limit(8);
+      return latestData || [];
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const { data: brands = [] } = useQuery({
+    queryKey: ["brands"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("brands")
+        .select("*")
+        .order("name");
+      return data || [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
   useEffect(() => {
-    fetchAllData();
+    const loadWishlist = async () => {
+      if (user) {
+        const { data } = await supabase.from("wishlist").select("car_id").eq("user_id", user.id);
+        setWishlist(data?.map(w => w.car_id) || []);
+      } else {
+        setWishlist(JSON.parse(localStorage.getItem("wishlist") || "[]"));
+      }
+    };
     loadWishlist();
   }, [user]);
 
-  const loadWishlist = async () => {
-    if (user) {
-      const { data } = await supabase.from("wishlist").select("car_id").eq("user_id", user.id);
-      setWishlist(data?.map(w => w.car_id) || []);
-    } else {
-      setWishlist(JSON.parse(localStorage.getItem("wishlist") || "[]"));
-    }
-  };
-
-  const toggleWishlist = async (e: React.MouseEvent, carId: string) => {
+  const toggleWishlist = useCallback(async (e: React.MouseEvent, carId: string) => {
     e.preventDefault();
     e.stopPropagation();
     try {
@@ -72,67 +207,84 @@ const Home = () => {
           const local = JSON.parse(localStorage.getItem("wishlist") || "[]");
           localStorage.setItem("wishlist", JSON.stringify(local.filter((id: string) => id !== carId)));
         }
-        setWishlist(wishlist.filter(id => id !== carId));
-        toast({ title: "Removed from whitelist" });
+        setWishlist(prev => prev.filter(id => id !== carId));
+        toast({ title: "Removed from wishlist" });
       } else {
         if (user) await supabase.from("wishlist").insert({ user_id: user.id, car_id: carId });
         else {
           const local = JSON.parse(localStorage.getItem("wishlist") || "[]");
           localStorage.setItem("wishlist", JSON.stringify([...local, carId]));
         }
-        setWishlist([...wishlist, carId]);
-        toast({ title: "Added to whitelist" });
+        setWishlist(prev => [...prev, carId]);
+        toast({ title: "Added to wishlist" });
       }
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     }
-  };
+  }, [user, wishlist, toast]);
 
-  const openQuickView = (e: React.MouseEvent, car: any) => {
+  const openQuickView = useCallback((e: React.MouseEvent, car: any) => {
     e.preventDefault();
     e.stopPropagation();
     setSelectedCar(car);
     setQuickViewOpen(true);
-  };
+  }, []);
 
-  const fetchAllData = async () => {
-    const { data: featuredData } = await supabase
-      .from("cars")
-      .select("*")
-      .eq("is_featured", true)
-      .eq("status", "available")
-      .order("created_at", { ascending: false })
-      .limit(12);
-    if (featuredData) setFeaturedCars(featuredData);
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedHomeSearch(searchQuery.trim()), 250);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
 
-    const { data: brandsData } = await supabase
-      .from("brands")
-      .select("*")
-      .order("name");
-    if (brandsData) setBrands(brandsData);
-  };
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
-  const handleSearch = () => {
-    if (searchQuery.trim() || selectedBrand) {
-      navigate(`/catalogue?search=${searchQuery}&brand=${selectedBrand}`);
+  const { data: searchSuggestions = [], isFetching: isSearchingSuggestions } = useQuery({
+    queryKey: ["home-search-suggestions", debouncedHomeSearch, selectedBrand],
+    enabled: debouncedHomeSearch.length >= 1,
+    queryFn: async () => {
+      let q = supabase
+        .from("cars")
+        .select("id, make, model, year, price, status")
+        .order("created_at", { ascending: false })
+        .limit(6);
+
+      if (selectedBrand && selectedBrand !== "all") {
+        q = q.eq("make", selectedBrand);
+      }
+      q = applyCarSearchFilter(q, debouncedHomeSearch);
+      const { data } = await q;
+      return data || [];
+    },
+    staleTime: 60 * 1000,
+  });
+
+  const handleSearch = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setShowSuggestions(false);
+    const brandParam = selectedBrand && selectedBrand !== "all" ? selectedBrand : "";
+    if (searchQuery.trim() || brandParam) {
+      navigate(`/catalogue?search=${encodeURIComponent(searchQuery.trim())}&brand=${encodeURIComponent(brandParam)}`);
     } else {
-      toast({
-        title: "Search Required",
-        description: "Please enter a search term or select a brand",
-        variant: "destructive"
-      });
+      navigate("/catalogue");
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 selection:bg-brand-red selection:text-white overflow-x-hidden font-sans antialiased text-slate-900">
+    <div className="min-h-screen bg-white dark:bg-slate-950 selection:bg-brand-red selection:text-white overflow-x-hidden font-sans antialiased text-slate-900 dark:text-slate-100">
       <SEO
-        title="Best Car Deals in Kenya | Lipa Mdogo Mdogo Loans"
-        description="Buy your next car from Justice Ultimate Automobiles. Top-rated car dealer in Westlands, Nairobi. We offer up to 90% financing and direct Japan imports."
-        keywords="Lipa Mdogo Mdogo cars, car dealers Nairobi, car imports Kenya, Toyota for sale Kenya, cheap cars Nairobi"
+        title="Buy Your Car From Home | Countrywide Delivery in Kenya"
+        description="Buy your next car from Justice Ultimate Automobiles from the comfort of your home—in Kenya or abroad. We handle all paperwork, registration, logbook & deliver to your doorstep in 7 working days."
+        keywords="buy car from home Kenya, countrywide car delivery Kenya, gift car Kenya diaspora, Lipa Mdogo Mdogo cars, car dealers Nairobi"
       />
 
-      {/* Inject LocalBusiness Schema for Google Maps and Search Authority */}
+      {/* LocalBusiness Schema */}
       <script type="application/ld+json">
         {JSON.stringify({
           "@context": "https://schema.org",
@@ -166,32 +318,27 @@ const Home = () => {
           }
         })}
       </script>
-      {/* Background Overlays - Subtle & Official */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(200,210,255,0.15),transparent_70%)]" />
-        <div className="absolute inset-0 opacity-[0.03] bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
-      </div>
 
-      {/* Professional Marquee - Institutional Branding */}
-      <div className="bg-primary/80 backdrop-blur-md text-white py-2 overflow-hidden border-b border-white/5 relative z-30">
+      {/* Top Countrywide & Gift Delivery Banner */}
+      <div className="bg-slate-950 text-white py-2.5 overflow-hidden border-b border-white/10 relative z-30">
         <div className="flex whitespace-nowrap animate-marquee-professional">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="flex items-center shrink-0">
-              <span className="mx-12 flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em]">
-                <ShieldCheck className="h-3 w-3 text-brand-red" />
-                NTSA Verification
+              <span className="mx-8 flex items-center gap-2 text-xs font-bold tracking-wide text-amber-400">
+                <Truck className="h-3.5 w-3.5 text-brand-red" />
+                Countrywide Delivery in 7 Working Days
               </span>
-              <span className="mx-12 flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em]">
-                <Globe className="h-3 w-3 text-brand-red" />
-                Direct Logistics
+              <span className="mx-8 flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-200">
+                <Gift className="h-3.5 w-3.5 text-emerald-400" />
+                Surprise a Relative or Friend — Even From Outside Kenya
               </span>
-              <span className="mx-12 flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em]">
-                <Trophy className="h-3 w-3 text-brand-red" />
-                Asset Scaling
+              <span className="mx-8 flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-200">
+                <Sparkles className="h-3.5 w-3.5 text-brand-red" />
+                {sale.banner}
               </span>
-              <span className="mx-12 flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em]">
-                <Shield className="h-3 w-3 text-brand-red" />
-                Unit Validation
+              <span className="mx-8 flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-200">
+                <CreditCard className="h-3.5 w-3.5 text-brand-red" />
+                Up to 90% Asset Financing &amp; Lipa Mdogo Mdogo
               </span>
             </div>
           ))}
@@ -204,131 +351,367 @@ const Home = () => {
           100% { transform: translateX(-50%); }
         }
         .animate-marquee-professional {
-          animation: marquee-professional 40s linear infinite;
+          animation: marquee-professional 34s linear infinite;
         }
-        @keyframes image-flash {
-          0% { opacity: 1; filter: brightness(1); }
-          50% { opacity: 0.9; filter: brightness(1.5); }
-          100% { opacity: 1; filter: brightness(1); }
+        @keyframes marquee-plates {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
         }
-        .group:hover .animate-flash {
-          animation: image-flash 0.6s ease-in-out;
+        .animate-marquee-plates {
+          animation: marquee-plates 26s linear infinite;
         }
-        .glass-clear {
-          background: rgba(255, 255, 255, 0.1);
-          backdrop-filter: blur(4px);
-          border: 1px solid rgba(255, 255, 255, 0.2);
+        .group-marquee:hover .animate-marquee-plates {
+          animation-play-state: paused;
         }
       `}</style>
 
-      {/* Hero Showcase - Compact Institutional Terminal */}
-      <section className="relative w-full h-[70vh] min-h-[500px] bg-slate-900 overflow-hidden">
-        {/* Background Image - Scale to Fill while remaining fully visible */}
+      {/* 1. HERO SECTION (Clean, Clear in 3 Seconds) */}
+      <section className="relative w-full min-h-[520px] md:min-h-[620px] bg-slate-950 overflow-hidden flex items-center">
         <div className="absolute inset-0 z-0">
           <img
             src="/home im.png"
-            alt="Justice Ultimate Automobiles Terminal"
+            alt="Justice Ultimate Automobiles Nationwide Delivery"
+            decoding="async"
             className="w-full h-full object-cover object-center"
           />
-          {/* Institutional Overlay - Balances visibility and readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/60 z-10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/70 via-slate-950/35 to-transparent z-10" />
         </div>
 
-        {/* Content Overlay - Centered Terminal Interface */}
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center px-4">
-          <div className="w-full max-w-[1400px] space-y-4 md:space-y-10 animate-in slide-in-from-bottom-12 fade-in duration-1000">
-
-            {/* Status Badge */}
-            <div className="flex justify-center">
-              <div className="inline-flex items-center gap-3 px-5 py-1.5 rounded-full border border-white/20 bg-black/40 backdrop-blur-xl text-white font-mono text-[9px] md:text-[11px] font-black tracking-[0.4em] uppercase shadow-2xl">
-                <span className="h-1.5 w-1.5 md:h-2 md:w-2 rounded-full bg-brand-red animate-pulse shadow-[0_0_10px_#ef4444]" />
-                Your Trusted Car Dealer
-              </div>
+        <div className="container mx-auto px-4 py-12 sm:py-16 md:py-20 relative z-20">
+          <div className="max-w-2xl bg-slate-950/80 backdrop-blur-md border border-white/15 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-5 animate-in slide-in-from-bottom-8 fade-in duration-700">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className="bg-brand-red hover:bg-brand-red text-white px-3.5 py-1.5 text-xs font-bold rounded-full border-none shadow-lg flex items-center gap-1.5">
+                <Truck className="h-3.5 w-3.5 shrink-0" />
+                Countrywide Delivery • All 47 Counties
+              </Badge>
+              <Badge className="bg-slate-900/95 text-amber-200 px-3.5 py-1.5 text-xs font-semibold rounded-full border border-amber-400/40 flex items-center gap-1.5">
+                <Gift className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                Surprise a Loved One From Anywhere
+              </Badge>
             </div>
 
-            {/* Main Branding - Official Style Single Line Typography */}
-            <div className="space-y-3 md:space-y-6 text-center">
-              <h1 className="text-[4vw] min-text-[20px] sm:text-3xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white uppercase drop-shadow-[0_8px_24px_rgba(0,0,0,1)] leading-tight">
-                <span className="inline-block">Africa's Premier Japanese and</span>
-                <span className="text-brand-red inline-block md:ml-3">European Car Importers.</span>
-              </h1>
-              <p className="text-[10px] sm:text-[14px] md:text-[18px] lg:text-[20px] text-white font-medium max-w-4xl mx-auto leading-relaxed uppercase tracking-[0.25em] drop-shadow-[0_4px_12px_rgba(0,0,0,1)] px-4">
-                We sell high quality cars and offer easy car loans with fast delivery across Kenya.
-              </p>
-            </div>
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+              Buy Your Car From Home —{" "}
+              <span className="text-brand-red">We Deliver Nationwide.</span>
+            </h1>
 
-            {/* Rapid Conversion Hub */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-12 pt-6 sm:pt-10">
+            <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+              We sell <strong className="text-white">imported &amp; locally used cars from KSh 500,000</strong>, offer{" "}
+              <strong className="text-white">rentals &amp; trade-ins</strong>, and provide{" "}
+              <strong className="text-white">up to 90% financing</strong> (employed) &amp;{" "}
+              <strong className="text-white">80%</strong> (business owners)—with deposits from{" "}
+              <strong className="text-white">KSh 100,000</strong> and installments from{" "}
+              <strong className="text-white">KSh 20,000/month</strong>. Surprise a loved one even from outside Kenya!
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
               <Button
                 size="lg"
-                className="w-full sm:w-auto rounded-xl px-12 sm:px-20 h-14 sm:h-20 bg-brand-red hover:bg-brand-red/90 text-white font-black text-[11px] sm:text-[13px] uppercase tracking-[0.3em] transition-all shadow-xl border-none active:scale-95"
+                className="rounded-xl px-7 h-12 sm:h-14 bg-brand-red hover:bg-brand-red/90 text-white font-bold text-sm tracking-wide transition-all shadow-xl border-none active:scale-95 flex items-center justify-center gap-2"
                 onClick={() => navigate("/catalogue")}
               >
-                Enter Catalogue
+                Browse Cars
+                <ArrowRight className="h-4 w-4" />
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className="w-full sm:w-auto rounded-xl px-12 sm:px-20 h-14 sm:h-20 border-white/40 bg-white/10 backdrop-blur-xl hover:bg-white hover:text-slate-900 text-white font-black text-[11px] sm:text-[13px] uppercase tracking-[0.3em] transition-all shadow-xl active:scale-95"
+                className="rounded-xl px-7 h-12 sm:h-14 border-white/40 bg-white/10 hover:bg-white hover:text-slate-900 text-white font-bold text-sm tracking-wide transition-all shadow-lg active:scale-95"
                 onClick={() => navigate("/asset-finance")}
               >
-                Finance Portal
+                Apply for 90% Financing
               </Button>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Subtle Indicator for Scroll */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-30 animate-bounce hidden md:block">
-           <div className="w-1 h-10 rounded-full bg-gradient-to-b from-white/60 to-transparent" />
+      {/* Quick Car Search Bar */}
+      <section className="relative z-30 -mt-8 sm:-mt-10 pb-6">
+        <div className="container mx-auto px-4">
+          <form
+            onSubmit={handleSearch}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xl rounded-2xl space-y-4"
+          >
+            <div className="flex flex-col md:flex-row gap-3 items-stretch">
+              <div className="flex-1 relative" ref={searchBoxRef}>
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                <Input
+                  placeholder="Search make or model (e.g. Toyota Prado, Mazda CX-5, Vitz)..."
+                  value={searchQuery}
+                  onFocus={() => setShowSuggestions(true)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowSuggestions(true);
+                  }}
+                  className="h-12 pl-12 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:border-brand-red focus:ring-brand-red/20 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400"
+                />
+
+                {/* Live Search Suggestions Dropdown */}
+                {showSuggestions && searchQuery.trim().length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+                    {isSearchingSuggestions ? (
+                      <div className="p-4 text-xs text-slate-500 dark:text-slate-400">Searching available cars...</div>
+                    ) : searchSuggestions.length > 0 ? (
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {searchSuggestions.map((item: any) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setShowSuggestions(false);
+                              navigate(`/car/${item.id}`);
+                            }}
+                            className="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-3 transition-colors"
+                          >
+                            <div>
+                              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                                {item.year} {item.make} {item.model}
+                              </p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">{item.status || "available"}</p>
+                            </div>
+                            <span className="text-xs font-extrabold text-brand-red whitespace-nowrap">
+                              KSh {item.price?.toLocaleString()}
+                            </span>
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => handleSearch()}
+                          className="w-full px-4 py-2.5 text-center text-xs font-bold text-brand-red hover:bg-slate-50 dark:hover:bg-slate-800"
+                        >
+                          View all results for &ldquo;{searchQuery.trim()}&rdquo; →
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="p-4 space-y-2">
+                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          No exact match found for &ldquo;{searchQuery.trim()}&rdquo;.
+                        </p>
+                        <WhatsAppCarRequest searchTerm={searchQuery} compact />
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="w-full md:w-64">
+                <Select value={selectedBrand} onValueChange={setSelectedBrand}>
+                  <SelectTrigger className="h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    <SelectValue placeholder="All Car Brands" />
+                  </SelectTrigger>
+                  <SelectContent className="border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+                    <SelectItem value="all" className="text-sm font-medium">All Brands</SelectItem>
+                    {brands.map((brand) => (
+                      <SelectItem key={brand.id} value={brand.name} className="text-sm font-medium">
+                        {brand.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Button
+                type="submit"
+                size="lg"
+                className="h-12 px-8 rounded-xl bg-slate-900 dark:bg-brand-red hover:bg-brand-red dark:hover:bg-brand-red/90 transition-colors duration-200 text-sm font-bold text-white shadow-md"
+              >
+                Find Cars
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Popular:</span>
+              {QUICK_SEARCH_TAGS.map((tag) => (
+                <button
+                  key={tag.label}
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/catalogue?search=${encodeURIComponent(tag.query)}&brand=${encodeURIComponent(tag.brand)}`
+                    )
+                  }
+                  className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-brand-red dark:hover:bg-brand-red hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
+                >
+                  {tag.label}
+                </button>
+              ))}
+            </div>
+
+            <WhatsAppCarRequest searchTerm={searchQuery} compact />
+          </form>
         </div>
       </section>
 
-      {/* Asset Search Module */}
-      <section className="relative z-30 -mt-10 sm:-mt-12">
-        <div className="container mx-auto px-4">
-          <div className="bg-white border border-slate-200 p-4 shadow-xl flex flex-col md:flex-row gap-4 items-stretch rounded-xl backdrop-blur-sm">
-            <div className="flex-1 relative group">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-brand-red" />
-              <Input
-                placeholder="Search for a car (e.g. Toyota, Nissan)..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-14 pl-12 rounded-lg bg-slate-50 border-slate-200 focus:border-brand-red/50 focus:ring-brand-red/20 transition-all text-[12px] font-bold uppercase tracking-widest text-slate-900"
-              />
+      {/* Executive Key Offers Strip */}
+      <section className="py-8 bg-slate-900 text-white border-b border-slate-800">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand-red">Cars Starting From</p>
+              <p className="text-xl sm:text-2xl font-extrabold mt-1">KSh 500,000</p>
+              <p className="text-xs text-slate-300 mt-1">Imported &amp; Locally Used</p>
             </div>
-
-            <div className="w-full md:w-72">
-              <Select value={selectedBrand} onValueChange={setSelectedBrand}>
-                <SelectTrigger className="h-14 rounded-lg bg-slate-50 border-slate-200 text-[11px] font-black uppercase tracking-widest text-slate-700">
-                  <SelectValue placeholder="Search by Brand" />
-                </SelectTrigger>
-                <SelectContent className="border-slate-200 bg-white">
-                  {brands.map((brand) => (
-                    <SelectItem key={brand.id} value={brand.name} className="text-[11px] uppercase font-black">{brand.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">Deposit As Low As</p>
+              <p className="text-xl sm:text-2xl font-extrabold mt-1">KSh 100,000</p>
+              <p className="text-xs text-slate-300 mt-1">Drive Away With Ease</p>
             </div>
-
-            <Button onClick={handleSearch} size="lg" className="h-14 px-12 rounded-lg bg-slate-900 hover:bg-brand-red transition-all duration-300 text-[11px] font-black uppercase tracking-[0.3em] shadow-lg hover:shadow-brand-red/20 text-white">
-              Search Now
-            </Button>
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-400">Monthly Installments</p>
+              <p className="text-xl sm:text-2xl font-extrabold mt-1">From KSh 20,000</p>
+              <p className="text-xs text-slate-300 mt-1">Flexible Lipa Mdogo Mdogo</p>
+            </div>
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+              <p className="text-xs font-bold uppercase tracking-wider text-sky-400">Asset Financing</p>
+              <p className="text-xl sm:text-2xl font-extrabold mt-1">90% / 80%</p>
+              <p className="text-xs text-slate-300 mt-1">90% Employed • 80% Business</p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Current Assets - MICRO BUSINESS TILES */}
-      {featuredCars.length > 0 && (
-        <section className="py-24 bg-white" aria-label="Asset Inventory">
-          <div className="container mx-auto px-4">
-            <div className="flex flex-col items-center gap-4 mb-16 text-center">
-              <p className="text-[11px] font-black uppercase tracking-[0.6em] text-brand-red">Available Inventory</p>
-              <h2 className="text-2xl md:text-4xl font-black tracking-tighter text-slate-900 uppercase leading-none italic">Our Latest Cars</h2>
-              <div className="h-1.5 w-24 bg-brand-red mt-4 rounded-full" />
+      {/* 2. HOW IT WORKS (4 Simple Steps) */}
+      <section className="py-16 md:py-20 bg-white dark:bg-slate-950">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-red">Simple 4-Step Process</p>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              How Buying From Home Works
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              No showroom visit required—we handle everything from selection to doorstep delivery.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {HOW_IT_WORKS_STEPS.map((item) => (
+              <Card
+                key={item.step}
+                className="bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 p-6 rounded-2xl space-y-3 hover:shadow-lg transition-all"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="h-11 w-11 rounded-xl bg-brand-red/10 text-brand-red flex items-center justify-center">
+                    <item.icon className="h-5 w-5" />
+                  </div>
+                  <span className="text-2xl font-black text-slate-300 dark:text-slate-700">{item.step}</span>
+                </div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">{item.title}</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{item.desc}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. NATIONWIDE & DIASPORA GIFT DELIVERY */}
+      <section className="py-16 md:py-20 bg-slate-50 dark:bg-slate-900/60 border-y border-slate-200 dark:border-slate-800">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="grid lg:grid-cols-2 gap-10 items-center">
+            <div className="space-y-6">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-red/10 text-brand-red text-xs font-bold">
+                <Globe className="h-3.5 w-3.5" />
+                Kenya &amp; Diaspora Doorstep Delivery
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                Outside Kenya? Or Anywhere in Kenya?{" "}
+                <span className="text-brand-red">We Bring the Car to You.</span>
+              </h2>
+
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                Whether you&apos;re buying for yourself from home or surprising a relative or friend in Kenya while living abroad, you never need to visit the yard. We deliver to who you want, right at their doorstep.
+              </p>
+
+              <ul className="space-y-3 text-sm text-slate-700 dark:text-slate-200 font-medium">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+                  <span><strong>No showroom visit needed</strong> — Buy or gift a car 100% remotely</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+                  <span><strong>Complete paperwork handled</strong> — Registration, transfer, logbook &amp; plates</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+                  <span><strong>Live updates</strong> — Real-time status on registration, logbook &amp; delivery</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+                  <span><strong>7 working days delivery</strong> — Across all 47 counties for a small delivery fee</span>
+                </li>
+              </ul>
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <Button
+                  size="lg"
+                  className="bg-brand-red hover:bg-brand-red/90 text-white font-bold rounded-xl h-12 px-7"
+                  onClick={() => navigate("/catalogue")}
+                >
+                  Start Your Order
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold rounded-xl h-12 px-7"
+                  onClick={() => navigate("/track-order")}
+                >
+                  Track an Order
+                </Button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
+            <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-xl bg-slate-900">
+              <img
+                src="/home im.png"
+                alt="Countrywide Car Delivery Across Kenya"
+                loading="lazy"
+                decoding="async"
+                className="w-full aspect-[4/3] object-cover opacity-90"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/15 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-emerald-400 uppercase tracking-wider">All 47 Counties Covered</p>
+                  <p className="text-sm font-bold">Delivered to Your Doorstep in 7 Working Days</p>
+                </div>
+                <Badge className="bg-brand-red text-white border-none w-fit">Small Delivery Fee</Badge>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. FEATURED CARS & HOT DEALS */}
+      <section className="py-16 md:py-20 bg-white dark:bg-slate-950" aria-label="Featured Cars">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-red">
+                <Tag className="h-4 w-4" />
+                {sale.short}
+              </div>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Featured Cars &amp; Hot Deals
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300 max-w-xl">
+                Ready for nationwide delivery, cash purchase, gift delivery, or up to 90% Lipa Mdogo Mdogo financing.
+              </p>
+            </div>
+
+            <Button
+              variant="outline"
+              className="border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold text-sm h-11 px-6 rounded-xl hover:bg-slate-900 dark:hover:bg-brand-red hover:text-white transition-all w-fit"
+              onClick={() => navigate("/catalogue")}
+            >
+              View All Inventory
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </div>
+
+          {featuredCars.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {featuredCars.map((car) => (
                 <CarCard
                   key={car.id}
@@ -339,501 +722,379 @@ const Home = () => {
                 />
               ))}
             </div>
+          ) : (
+            <Card className="p-10 text-center bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl space-y-4">
+              <Car className="h-10 w-10 text-brand-red mx-auto" />
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Explore Our Full Car Catalogue</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+                Browse all available Japanese and European imports ready for countrywide delivery.
+              </p>
+              <Button onClick={() => navigate("/catalogue")} className="bg-brand-red hover:bg-brand-red/90 text-white rounded-xl px-8 h-11 font-bold">
+                Open Catalogue
+              </Button>
+            </Card>
+          )}
+        </div>
+      </section>
 
-            <div className="mt-20 text-center">
-               <Button variant="outline" className="border-slate-200 text-slate-900 font-black text-[11px] uppercase tracking-[0.4em] h-16 px-14 rounded-xl hover:bg-slate-900 hover:text-white transition-all shadow-lg hover:shadow-xl" onClick={() => navigate("/catalogue")}>
-                  View Our Cars <ArrowRight className="ml-3 h-5 w-5" />
-               </Button>
-            </div>
+      {/* 5. NUMBER PLATES & REGISTRATION + MARQUEE SHOWCASE TILE */}
+      <section className="py-16 md:py-20 bg-slate-50 dark:bg-slate-900/60 border-y border-slate-200 dark:border-slate-800">
+        <div className="container mx-auto px-4 max-w-6xl space-y-10">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-red">Registration &amp; Plates</p>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              We Handle All Registration Types
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Live updates at every step—you&apos;ll know exactly when your plates and logbook are ready.
+            </p>
           </div>
-        </section>
-      )}
 
-      {/* Institutional Profile Section - Story & Experience */}
-      <section className="py-32 bg-slate-900 text-white overflow-hidden relative">
-        <div className="absolute inset-0 z-0 opacity-100 pointer-events-auto">
-          <ParticleNetwork />
-        </div>
-        <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none z-0">
-           <div className="absolute top-0 right-0 w-1/2 h-full bg-brand-red/20 blur-[120px]" />
-           <div className="absolute bottom-0 left-0 w-1/2 h-full bg-primary/20 blur-[120px]" />
-        </div>
-        <div className="container mx-auto px-4 relative z-10 pointer-events-none">
-          <div className="grid lg:grid-cols-2 gap-20 items-center pointer-events-auto">
-             <div className="space-y-8 animate-in slide-in-from-left duration-700">
-                <div className="space-y-4">
-                   <p className="text-[10px] font-black uppercase tracking-[0.6em] text-brand-red">Establishment: 2020</p>
-                   <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase italic leading-none">
-                     The Justice Ultimate <br/> <span className="text-brand-red">Legacy.</span>
-                   </h2>
-                </div>
-                <div className="space-y-6 text-slate-400 font-medium text-sm leading-loose uppercase tracking-wider text-justify">
-                   <p>
-                     Justice Ultimate Automobiles was started with a simple goal: to be the most trusted place to buy cars in Kenya. We believe that everyone deserves high-quality cars they can rely on.
-                   </p>
-                   <p>
-                     Since 2020, we have helped over 5,000 customers get their dream cars. We ship cars directly from Japan to our yard in Westlands, Nairobi. Every car we sell goes through a thorough 150-point check to make sure it is in perfect condition.
-                   </p>
-                   <p>
-                     Under the leadership of Justice Vincent, we have grown from a small business to a trusted partner for both companies and individuals looking for the best Japanese and European cars.
-                   </p>
-                </div>
-                <div className="pt-6">
-                   <Button onClick={() => navigate("/about")} variant="outline" className="h-16 px-12 rounded-xl border-white/20 text-white font-black text-[11px] uppercase tracking-[0.4em] hover:bg-white hover:text-slate-900 transition-all">
-                      Read Full Story
-                   </Button>
-                </div>
-             </div>
-             <div className="grid grid-cols-2 gap-4 animate-in zoom-in duration-700">
-                {[
-                  { icon: Trophy, label: "Market Leaders", val: "5K+ Sales" },
-                  { icon: ShieldCheck, label: "Quality Checked", val: "100% KEBS" },
-                  { icon: Globe, label: "Global Reach", val: "Direct Japan" },
-                  { icon: Users, label: "Customer Trust", val: "4.9/5 Rating" }
-                ].map((item, i) => (
-                  <div key={i} className="bg-white/5 border border-white/10 p-8 rounded-3xl text-center space-y-4 backdrop-blur-md">
-                     <item.icon className="h-8 w-8 text-brand-red mx-auto" />
-                     <p className="text-2xl font-black tracking-tighter">{item.val}</p>
-                     <p className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">{item.label}</p>
+          <div className="grid md:grid-cols-3 gap-6">
+            <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 p-6 rounded-2xl space-y-2">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Private Vehicles (KE / KD)</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Complete NTSA private registration (KE / KD series) and logbook transfer handled end-to-end.
+              </p>
+            </Card>
+            <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 p-6 rounded-2xl space-y-2">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">KD Showroom &amp; Parastatal</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Showroom KD green trade plates for transit &amp; institutional / parastatal registration support.
+              </p>
+            </Card>
+            <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 p-6 rounded-2xl space-y-2">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Live Plate &amp; Logbook Updates</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Real-time notifications on registration progress, plate issuance, and dispatch to your doorstep.
+              </p>
+            </Card>
+          </div>
+
+          {/* Marquee Tile Showing KD & NTSA Plate Images */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-md overflow-hidden group-marquee">
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-brand-red" />
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                  Showroom KD &amp; NTSA Number Plate Gallery
+                </h3>
+              </div>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Hover to pause
+              </span>
+            </div>
+
+            <div className="overflow-hidden">
+              <div className="flex gap-5 w-max animate-marquee-plates">
+                {[...PLATE_MARQUEE_ITEMS, ...PLATE_MARQUEE_ITEMS].map((plate, idx) => (
+                  <div
+                    key={idx}
+                    className="w-64 sm:w-80 shrink-0 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shadow-sm"
+                  >
+                    <div className="relative h-44 bg-slate-900 overflow-hidden">
+                      <img
+                        src={plate.src}
+                        alt={plate.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                      <Badge className="absolute top-3 left-3 bg-slate-950/85 text-white border border-white/15 text-[11px] font-bold">
+                        {plate.badge}
+                      </Badge>
+                    </div>
+                    <div className="p-4 space-y-1">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">{plate.title}</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">{plate.subtitle}</p>
+                    </div>
                   </div>
                 ))}
-             </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Customer Trust Signals - Testimonials */}
-      <section className="py-32 bg-white border-b border-slate-100">
-        <div className="container mx-auto px-4">
-           <div className="text-center space-y-4 mb-24">
-              <p className="text-[11px] font-black uppercase tracking-[0.8em] text-brand-red">Customer Feedback</p>
-              <h2 className="text-3xl md:text-5xl font-black tracking-tight text-slate-900 uppercase italic">What Our Customers Say</h2>
-              <div className="h-2 w-40 bg-brand-red mx-auto mt-6 rounded-full" />
-           </div>
+      {/* 6. COMPLETE SERVICES, FINANCING & PARTNER BANKS */}
+      <section className="py-16 md:py-20 bg-white dark:bg-slate-950">
+        <div className="container mx-auto px-4 max-w-6xl space-y-12">
+          <div className="text-center max-w-2xl mx-auto space-y-2">
+            <Badge className="bg-brand-red/10 text-brand-red border-brand-red/20 px-3 py-1 text-xs font-bold">
+              Complete Automotive Solutions
+            </Badge>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Buy, Rent, Finance or Trade-In
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Whether you&apos;re buying your first car from KSh 500,000, upgrading via trade-in, or renting a vehicle—we have a plan built for you.
+            </p>
+          </div>
 
-           <div className="grid md:grid-cols-3 gap-8">
-              {[
-                {
-                  name: "Captain Michael Davinson",
-                  role: "Logistics Manager",
-                  text: "The procurement process for our 12-unit fleet expansion was executed with surgical precision. Justice Ultimate's audit reports are the gold standard."
-                },
-                {
-                  name: "Dr. Sarah Mwangi",
-                  role: "Private Collector",
-                  text: "Importing a classic Mercedes can be stressful, but Justice Vincent and his team handled every KEBS and KRA requirement. My car arrived in showroom condition."
-                },
-                {
-                  name: "Samuel Dickson",
-                  role: "Tech Entrepreneur",
-                  text: "90% financing in 48 hours seemed impossible until I visited the Westlands Terminal. Professional, transparent, and ultra-fast delivery."
-                }
-              ].map((t, i) => (
-                <Card key={i} className="bg-slate-50 border-slate-200 p-10 space-y-6 rounded-3xl relative hover:shadow-2xl transition-all duration-500 group">
-                   <div className="flex gap-1">
-                      {[1, 2, 3, 4, 5].map((s) => <Star key={s} className="h-4 w-4 fill-brand-red text-brand-red" />)}
-                   </div>
-                   <p className="text-sm font-medium leading-loose text-slate-600 italic">"{t.text}"</p>
-                   <div className="pt-6 border-t border-slate-200">
-                      <p className="font-black text-slate-900 uppercase tracking-widest text-[12px]">{t.name}</p>
-                      <p className="text-[9px] font-bold text-brand-red uppercase tracking-[0.2em]">{t.role}</p>
-                   </div>
-                </Card>
-              ))}
-           </div>
-        </div>
-      </section>
-
-      {/* Financial Sourcing - Institutional Style */}
-      <section className="py-32 bg-slate-50 border-y border-slate-200 relative overflow-hidden">
-        <div className="container mx-auto px-4">
-          <div className="grid lg:grid-cols-2 gap-24 items-center">
-            <div className="space-y-12">
-              <div className="space-y-6">
-                <Badge className="bg-brand-red text-white px-5 py-1.5 text-[11px] font-black tracking-[0.3em] uppercase rounded-md border-none shadow-lg">
-                   Easy Financing
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card className="overflow-hidden border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded-2xl flex flex-col">
+              <div className="relative h-40 bg-slate-900 overflow-hidden">
+                <img
+                  src={specialOffer}
+                  alt="Car Sales"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover opacity-85"
+                />
+                <Badge className="absolute top-3 left-3 bg-brand-red text-white border-none text-xs font-bold">
+                  From KSh 500,000
                 </Badge>
-                <h2 className="text-4xl md:text-6xl font-black tracking-tighter leading-[0.9] text-slate-900 uppercase italic">
-                  Car Loans & <br />
-                  <span className="text-brand-red">Finance.</span>
-                </h2>
-                <p className="text-[11px] md:text-xs text-slate-500 leading-relaxed max-w-lg font-bold border-l-4 border-brand-red pl-8 uppercase tracking-widest">
-                  Get up to 90% car financing through our banking partners. Fast 48-hour approval for employees and business owners.
+              </div>
+              <div className="p-5 flex flex-col flex-1 space-y-2.5">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Car Sales (New &amp; Used)</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 flex-1 leading-relaxed">
+                  Clean second-hand imported &amp; locally used cars, inspected and delivered countrywide.
                 </p>
+                <Button
+                  className="w-full bg-slate-900 dark:bg-brand-red hover:bg-brand-red text-white font-bold rounded-xl h-10 text-xs"
+                  onClick={() => navigate("/catalogue")}
+                >
+                  Browse Cars
+                </Button>
               </div>
+            </Card>
 
-              <div className="grid sm:grid-cols-2 gap-8">
-                <Card className="bg-white border-slate-200 p-8 space-y-5 hover:border-brand-red/30 transition-all group rounded-xl shadow-md hover:shadow-xl">
-                  <div className="h-14 w-14 bg-slate-100 border border-slate-200 flex items-center justify-center group-hover:bg-brand-red group-hover:border-brand-red transition-all duration-500 rounded-lg">
-                    <Users className="h-7 w-7 text-slate-900 group-hover:text-white" />
-                  </div>
-                  <div>
-                    <h4 className="text-[12px] font-black uppercase tracking-widest text-slate-900 mb-2">For Employees</h4>
-                    <p className="text-[10px] text-slate-400 leading-relaxed font-bold uppercase tracking-tight">Get up to 90% financing with just your last 3 months' payslips.</p>
-                  </div>
-                </Card>
-                <Card className="bg-white border-slate-200 p-8 space-y-5 hover:border-brand-red/30 transition-all group rounded-xl shadow-md hover:shadow-xl">
-                  <div className="h-14 w-14 bg-slate-100 border border-slate-200 flex items-center justify-center group-hover:bg-brand-red group-hover:border-brand-red transition-all duration-500 rounded-lg">
-                    <Briefcase className="h-7 w-7 text-slate-900 group-hover:text-white" />
-                  </div>
-                  <div>
-                    <h4 className="text-[12px] font-black uppercase tracking-widest text-slate-900 mb-2">For Businesses</h4>
-                    <p className="text-[10px] text-slate-400 leading-relaxed font-bold uppercase tracking-tight">Expand your fleet with flexible payment plans for your business.</p>
-                  </div>
-                </Card>
+            <Card className="overflow-hidden border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded-2xl flex flex-col">
+              <div className="relative h-40 bg-slate-900 overflow-hidden">
+                <img
+                  src="/home/fhome.png"
+                  alt="Asset Financing"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover opacity-90"
+                />
+                <Badge className="absolute top-3 left-3 bg-emerald-600 text-white border-none text-xs font-bold">
+                  90% Employed • 80% Biz
+                </Badge>
               </div>
+              <div className="p-5 flex flex-col flex-1 space-y-2.5">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Asset Financing</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 flex-1 leading-relaxed">
+                  Deposits from KSh 100,000 and monthly installments as low as KSh 20,000/month.
+                </p>
+                <Button
+                  className="w-full bg-slate-900 dark:bg-brand-red hover:bg-brand-red text-white font-bold rounded-xl h-10 text-xs"
+                  onClick={() => navigate("/asset-finance")}
+                >
+                  Apply for Financing
+                </Button>
+              </div>
+            </Card>
 
-              <Button className="rounded-xl px-16 h-18 bg-slate-900 hover:bg-brand-red text-white font-black text-[12px] uppercase tracking-[0.4em] shadow-2xl transition-all duration-500" onClick={() => navigate("/asset-finance")}>
-                Apply for Financing
+            <Card className="overflow-hidden border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded-2xl flex flex-col">
+              <div className="relative h-40 bg-slate-900 overflow-hidden">
+                <img
+                  src="/home/thome.png"
+                  alt="Car Trade-In"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover opacity-90"
+                />
+                <Badge className="absolute top-3 left-3 bg-amber-500 text-slate-950 border-none text-xs font-extrabold">
+                  Instant Valuation
+                </Badge>
+              </div>
+              <div className="p-5 flex flex-col flex-1 space-y-2.5">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Trade-In &amp; Upgrade</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 flex-1 leading-relaxed">
+                  Use your current vehicle as part or full deposit toward your next car upgrade.
+                </p>
+                <Button
+                  className="w-full bg-slate-900 dark:bg-emerald-600 hover:bg-emerald-600 text-white font-bold rounded-xl h-10 text-xs"
+                  onClick={() => navigate("/trade-in")}
+                >
+                  Value Your Car
+                </Button>
+              </div>
+            </Card>
+
+            <Card className="overflow-hidden border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 rounded-2xl flex flex-col">
+              <div className="relative h-40 bg-slate-900 overflow-hidden">
+                <img
+                  src="/home im.png"
+                  alt="Car Rentals"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover opacity-85"
+                />
+                <Badge className="absolute top-3 left-3 bg-sky-600 text-white border-none text-xs font-bold">
+                  Daily &amp; Executive Hire
+                </Badge>
+              </div>
+              <div className="p-5 flex flex-col flex-1 space-y-2.5">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">Car Rentals</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 flex-1 leading-relaxed">
+                  Need a reliable car for business, events, or personal travel? Rent from our clean fleet.
+                </p>
+                <Button
+                  className="w-full bg-slate-900 dark:bg-sky-600 hover:bg-sky-600 text-white font-bold rounded-xl h-10 text-xs"
+                  onClick={() => navigate("/rentals")}
+                >
+                  View Rental Fleet
+                </Button>
+              </div>
+            </Card>
+          </div>
+
+          {/* Partner Banks Strip */}
+          <div className="bg-slate-950 text-white rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-red">Banking Financing Partners</p>
+              <h3 className="text-xl sm:text-2xl font-extrabold">
+                Approved Financing With Kenya&apos;s Leading Banks
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300">
+                Up to 90% financing for employed applicants and up to 80% for business owners—fast 48-hour approvals.
+              </p>
+              <div className="flex flex-wrap gap-2 pt-2">
+                {PARTNER_BANKS.map((bank) => (
+                  <span
+                    key={bank}
+                    className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs font-bold text-white"
+                  >
+                    {bank}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+              <Button
+                size="lg"
+                className="bg-brand-red hover:bg-brand-red/90 text-white font-bold rounded-xl h-12 px-7"
+                onClick={() => navigate("/asset-finance")}
+              >
+                Apply for Bank Financing
+                <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>
-
-            <div className="relative group">
-              <Card className="border-border p-3 rounded-md overflow-hidden bg-background">
-                 <div className="aspect-[4/3] relative overflow-hidden bg-primary/20">
-                    <img src={specialOffer} alt="Financial Showcase" className="w-full h-full object-cover opacity-80" />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center p-10 text-center bg-black/60">
-                       <p className="text-[10px] font-black tracking-[0.6em] text-brand-red uppercase mb-4 animate-pulse">Special Offer</p>
-                       <h3 className="text-2xl font-black text-white uppercase tracking-tighter mb-6">Low Interest Rates</h3>
-                       <p className="text-[9px] text-white/70 font-bold uppercase tracking-widest mb-10 max-w-xs leading-relaxed">Enjoy the best interest rates for 2026. Available for select cars.</p>
-                       <Button size="lg" className="bg-brand-red hover:bg-brand-red/80 rounded-sm px-12 h-14 font-black uppercase text-[10px] tracking-[0.2em] shadow-xl">
-                          Get More Info
-                       </Button>
-                    </div>
-                 </div>
-              </Card>
-              <div className="absolute -bottom-6 -right-6 h-32 w-32 border-r-4 border-b-4 border-brand-red/20 pointer-events-none" />
-              <div className="absolute -top-6 -left-6 h-32 w-32 border-l-4 border-t-4 border-brand-red/20 pointer-events-none" />
-            </div>
           </div>
         </div>
       </section>
 
-      {/* Executive Feature Grid */}
-      <section className="py-24 relative z-10">
-        <div className="container mx-auto px-4">
-          <div className="grid md:grid-cols-2 gap-8 max-w-7xl mx-auto">
-            {/* Promo 1: Finance Focus */}
-            <div
-              className="group relative aspect-video overflow-hidden rounded-2xl border-2 border-slate-200 bg-white shadow-2xl cursor-pointer"
-              onMouseEnter={() => setPromo1Flipped(!promo1Flipped)}
-              onClick={() => navigate("/asset-finance")}
-            >
-              <div className="absolute inset-0 z-0 bg-slate-50">
-                 <img
-                   src={promo1Flipped ? "/home/thome.png" : "/home/fhome.png"}
-                   alt="Car Financing"
-                   className="w-full h-full object-contain transition-all duration-700 ease-in-out animate-flash"
-                 />
-                 <div className="absolute inset-0 glass-clear opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                 <div className="absolute inset-0 bg-slate-900/5 group-hover:bg-slate-900/10 transition-colors duration-500" />
-              </div>
-
-              {/* Dynamic Message */}
-              <div className="absolute inset-0 z-20 flex items-center justify-start pointer-events-none pl-12">
-                 <div className="bg-brand-red text-white px-8 py-4 transform -translate-x-[120%] group-hover:translate-x-0 transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] shadow-2xl border-l-8 border-slate-900">
-                    <p className="text-2xl md:text-3xl font-black uppercase italic tracking-tighter whitespace-nowrap overflow-hidden">
-                       We offer 90% car financing
-                    </p>
-                 </div>
-              </div>
-
-              <div className="relative z-10 h-full flex flex-col justify-end p-10 space-y-3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-slate-900/90 via-transparent to-transparent">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-red/20 border border-brand-red/30 text-[10px] font-black uppercase tracking-widest text-brand-red backdrop-blur-md w-fit">
-                  <CreditCard className="h-4 w-4" />
-                  Car Financing
-                </div>
-                <h3 className="text-3xl font-black uppercase tracking-tighter italic text-white leading-none">
-                  Easy <span className="text-brand-red">Funding.</span>
-                </h3>
-              </div>
-
-              {/* Animated Corner Brackets */}
-              <div className="absolute top-8 right-8 h-12 w-12 border-t-4 border-r-4 border-slate-200 group-hover:border-brand-red transition-all duration-500" />
-              <div className="absolute bottom-8 left-8 h-12 w-12 border-b-4 border-l-4 border-slate-200 group-hover:border-brand-red transition-all duration-500" />
-            </div>
-
-            {/* Promo 2: Trade-In Focus */}
-            <div
-              className="group relative aspect-video overflow-hidden rounded-2xl border-2 border-slate-200 bg-white shadow-2xl cursor-pointer"
-              onMouseEnter={() => setPromo2Flipped(!promo2Flipped)}
-              onClick={() => navigate("/trade-in")}
-            >
-              <div className="absolute inset-0 z-0 bg-slate-50">
-                 <img
-                   src={promo2Flipped ? "/home/fhome.png" : "/home/thome.png"}
-                   alt="Car Trade-In"
-                   className="w-full h-full object-contain transition-all duration-700 ease-in-out animate-flash"
-                 />
-                 <div className="absolute inset-0 glass-clear opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                 <div className="absolute inset-0 bg-slate-900/5 group-hover:bg-slate-900/10 transition-colors duration-500" />
-              </div>
-
-              {/* Dynamic Message */}
-              <div className="absolute inset-0 z-20 flex items-center justify-start pointer-events-none pl-12">
-                 <div className="bg-slate-900 text-white px-8 py-4 transform -translate-x-[120%] group-hover:translate-x-0 transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] shadow-2xl border-l-8 border-brand-red">
-                    <p className="text-2xl md:text-3xl font-black uppercase italic tracking-tighter whitespace-nowrap overflow-hidden">
-                       Exchange Your Car Today
-                    </p>
-                 </div>
-              </div>
-
-              <div className="relative z-10 h-full flex flex-col justify-end p-10 space-y-3 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-slate-900/90 via-transparent to-transparent">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-black uppercase tracking-widest text-slate-900 backdrop-blur-md w-fit">
-                  <RefreshCw className="h-4 w-4" />
-                  Car Trade-In
-                </div>
-                <h3 className="text-3xl font-black uppercase tracking-tighter italic text-white leading-none">
-                  Seamless <span className="text-brand-red">Exchange.</span>
-                </h3>
-              </div>
-
-              {/* Animated Corner Brackets */}
-              <div className="absolute top-8 right-8 h-12 w-12 border-t-4 border-r-4 border-slate-200 group-hover:border-slate-900 transition-all duration-500" />
-              <div className="absolute bottom-8 left-8 h-12 w-12 border-b-4 border-l-4 border-slate-200 group-hover:border-slate-900 transition-all duration-500" />
-            </div>
-          </div>
+      {/* Brands We Stock */}
+      <section className="py-12 bg-slate-50 dark:bg-slate-900/60 border-y border-slate-200 dark:border-slate-800">
+        <div className="container mx-auto px-4 space-y-6">
+          <p className="text-center text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+            Top Brands Available in Stock &amp; Direct Import
+          </p>
+          <BrandMarquee />
         </div>
       </section>
 
-      {/* Why Choose Us - AUTHORITY & TRUST */}
-      <section className="py-32 bg-slate-900 text-white relative overflow-hidden">
-        <div className="absolute inset-0 z-0 opacity-100 pointer-events-auto">
-          <ParticleNetwork />
-        </div>
-        <div className="container mx-auto px-4 relative z-10 pointer-events-none">
-          <div className="max-w-4xl mx-auto text-center space-y-6 mb-20 pointer-events-auto">
-             <p className="text-[11px] font-black uppercase tracking-[0.8em] text-brand-red">Why Buy From Us</p>
-             <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic leading-none">Why Choose <br/> <span className="text-brand-red">Justice Ultimate.</span></h2>
-             <p className="text-sm text-slate-400 font-bold uppercase tracking-widest leading-loose">The best quality and reliability for your car purchase.</p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-12 max-w-6xl mx-auto">
-             <div className="space-y-6 bg-white/5 p-10 rounded-3xl border border-white/10 backdrop-blur-md">
-                <h3 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-                   <div className="h-2 w-2 rounded-full bg-brand-red shadow-[0_0_10px_#ef4444]" />
-                   We Pick the Best Cars
-                </h3>
-                <p className="text-sm text-slate-400 leading-loose font-medium text-justify">
-                   We are not just another car dealer. We carefully select every car in our stock. We only buy cars with high auction ratings from Japan, ensuring your car is in great shape and worth every cent.
-                </p>
-             </div>
-             <div className="space-y-6 bg-white/5 p-10 rounded-3xl border border-white/10 backdrop-blur-md">
-                <h3 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-                   <div className="h-2 w-2 rounded-full bg-brand-red shadow-[0_0_10px_#ef4444]" />
-                   Easy Car Loans
-                </h3>
-                <p className="text-sm text-slate-400 leading-loose font-medium text-justify">
-                   We work with top banks in Kenya to help you get the car you want. You can get up to 90% financing, meaning you don't have to spend all your cash at once. Our process is fast, simple, and built for you.
-                </p>
-             </div>
-             <div className="space-y-6 bg-white/5 p-10 rounded-3xl border border-white/10 backdrop-blur-md">
-                <h3 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-                   <div className="h-2 w-2 rounded-full bg-brand-red shadow-[0_0_10px_#ef4444]" />
-                   Safe and Fast Delivery
-                </h3>
-                <p className="text-sm text-slate-400 leading-loose font-medium text-justify">
-                   We take care of everything from shipping the car from Japan to delivering it to your doorstep. We handle all government inspections, taxes, and logbook paperwork, so you can enjoy your new car without any stress.
-                </p>
-             </div>
-             <div className="space-y-6 bg-white/5 p-10 rounded-3xl border border-white/10 backdrop-blur-md">
-                <h3 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-                   <div className="h-2 w-2 rounded-full bg-brand-red shadow-[0_0_10px_#ef4444]" />
-                   24/7 Support for You
-                </h3>
-                <p className="text-sm text-slate-400 leading-loose font-medium text-justify">
-                   We are here to help you even after you buy your car. Our support team in Nairobi is always ready to answer your questions. We respond in less than 15 minutes to make sure you are always taken care of.
-                </p>
-             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Terminal Location - Physical Authority */}
-      <section className="py-32 bg-slate-50 border-t border-slate-200">
-         <div className="container mx-auto px-4">
-            <div className="grid lg:grid-cols-2 gap-16 items-center">
-               <div className="space-y-8">
-                  <div className="space-y-4">
-                    <p className="text-[10px] font-black uppercase tracking-[0.6em] text-brand-red">Visit Us</p>
-                    <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase italic leading-none">Visit Our <br/> <span className="text-brand-red">Westlands Yard.</span></h2>
-                  </div>
-                  <div className="space-y-6">
-                    <div className="flex gap-6 items-start">
-                       <div className="h-12 w-12 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center shrink-0">
-                          <MapPin className="h-6 w-6 text-brand-red" />
-                       </div>
-                       <div>
-                          <h4 className="text-sm font-black uppercase tracking-widest text-slate-900">Physical Address</h4>
-                          <p className="text-[12px] font-bold text-slate-500 uppercase tracking-tight mt-1 leading-relaxed">
-                            Muthithi Road, Mpesi Lane 11 <br/>
-                            Westlands, Nairobi, Kenya
-                          </p>
-                       </div>
-                    </div>
-                    <div className="flex gap-6 items-start">
-                       <div className="h-12 w-12 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center shrink-0">
-                          <Phone className="h-6 w-6 text-brand-red" />
-                       </div>
-                       <div>
-                          <h4 className="text-sm font-black uppercase tracking-widest text-slate-900">Direct Line</h4>
-                          <p className="text-[12px] font-bold text-slate-500 uppercase tracking-tight mt-1 leading-relaxed">
-                            Sales: +254 751 555 544 <br/>
-                            Support: +254 722 827 458
-                          </p>
-                       </div>
-                    </div>
-                    <div className="flex gap-6 items-start">
-                       <div className="h-12 w-12 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center shrink-0">
-                          <ShieldCheck className="h-6 w-6 text-brand-red" />
-                       </div>
-                       <div>
-                          <h4 className="text-sm font-black uppercase tracking-widest text-slate-900">Yard Status</h4>
-                          <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mt-1 flex items-center gap-2">
-                             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                             Open & Ready for Viewing
-                          </p>
-                       </div>
-                    </div>
-                  </div>
-                  <div className="pt-4">
-                     <Button onClick={() => window.open("https://maps.app.goo.gl/7x51yn7VHwHfpEpV8")} className="h-16 px-12 rounded-xl bg-slate-900 hover:bg-brand-red text-white font-black text-[11px] uppercase tracking-[0.4em] transition-all shadow-2xl">
-                        Open in Google Maps
-                     </Button>
-                  </div>
-               </div>
-               <div className="relative group">
-                  <div className="absolute -inset-4 bg-brand-red/5 rounded-[40px] blur-3xl opacity-50 group-hover:opacity-100 transition-opacity" />
-                  <div className="relative aspect-video rounded-3xl overflow-hidden border border-slate-200 shadow-2xl bg-slate-200">
-                     <img src="/home im.png" alt="Justice Ultimate Terminal Exterior" className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
-                     <div className="absolute inset-0 bg-black/20" />
-                     <div className="absolute bottom-6 left-6 right-6 p-6 glass-strong rounded-2xl border border-white/10 text-white backdrop-blur-xl">
-                        <p className="text-[10px] font-black uppercase tracking-[0.4em] mb-1">Live Feed: Terminal Westlands</p>
-                        <p className="text-sm font-bold uppercase tracking-widest text-white/80">Authorized Inspection Zone</p>
-                     </div>
-                  </div>
-               </div>
-            </div>
-         </div>
-      </section>
-
-      {/* FAQ - Questions & Answers */}
-      <section className="py-32 bg-white">
-        <div className="container mx-auto px-4 max-w-4xl">
-           <div className="text-center space-y-4 mb-16">
-              <h2 className="text-3xl font-black uppercase tracking-tighter italic text-slate-900 leading-none">Frequently Asked <span className="text-brand-red">Questions.</span></h2>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.3em]">Quick answers to help you out</p>
-           </div>
-           <div className="space-y-6">
-              {[
-                { q: "How long does it take to import a car?", a: "It usually takes about 4 to 6 weeks from the time we win the car at an auction in Japan until it is ready for you in Nairobi." },
-                { q: "Is the 'Lipa Mdogo Mdogo' plan available for all cars?", a: "Yes, you can use our flexible payment plan for any car we have in stock." }
-              ].map((faq, i) => (
-                <div key={i} className="bg-slate-50 border border-slate-100 p-8 rounded-2xl space-y-3">
-                   <h4 className="text-[11px] font-black uppercase tracking-widest text-slate-900">{faq.q}</h4>
-                   <p className="text-xs font-medium text-slate-500 leading-relaxed uppercase tracking-tight">{faq.a}</p>
-                </div>
-              ))}
-           </div>
-           <div className="mt-12 text-center">
-              <Button onClick={() => navigate("/faqs")} variant="link" className="text-brand-red font-black text-[10px] uppercase tracking-[0.4em] underline underline-offset-8 decoration-2">
-                 View All Questions
-              </Button>
-           </div>
-        </div>
-      </section>
-
-      {/* How We Help You */}
-      <section className="py-32 relative bg-white">
-        <div className="container mx-auto px-4">
-          <div className="text-center space-y-4 mb-24">
-            <p className="text-[11px] font-black uppercase tracking-[0.8em] text-brand-red">How We Help You</p>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-slate-900 uppercase italic">Expert Support</h2>
-            <div className="h-2 w-40 bg-brand-red mx-auto mt-6 rounded-full" />
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-10 max-w-7xl mx-auto">
+      {/* 7. TRUST SIGNALS + REVIEWS */}
+      <section className="py-16 md:py-20 bg-white dark:bg-slate-950">
+        <div className="container mx-auto px-4 max-w-6xl space-y-12">
+          <div className="grid md:grid-cols-3 gap-6">
             {[
-              {
-                icon: Headphones,
-                title: "Expert Advice",
-                desc: "Get professional advice on choosing the best car for your needs."
-              },
-              {
-                icon: ShieldCheck,
-                title: "Quality Check",
-                desc: "We provide a 7-day mechanical guarantee on all delivered cars."
-              },
-              {
-                icon: Clock,
-                title: "Fast Delivery",
-                desc: "Get your car delivered anywhere in Kenya within 48 to 72 hours."
-              }
-            ].map((item, i) => (
-              <Card key={i} className="bg-slate-50 border-slate-200 p-12 hover:bg-white transition-all hover:border-brand-red/30 rounded-xl flex flex-col items-center text-center shadow-md hover:shadow-2xl group">
-                <div className="h-20 w-20 bg-slate-100 border border-slate-200 flex items-center justify-center mb-10 rounded-xl group-hover:bg-brand-red transition-all duration-500 shadow-inner">
-                  <item.icon className="h-10 w-10 text-slate-900 group-hover:text-white transition-colors" />
+              { icon: Clock, title: "7 Working Days Delivery", desc: "Reliable doorstep delivery across Kenya once your order is confirmed." },
+              { icon: BellRing, title: "Live Tracking", desc: "Real-time updates on registration, logbook, plates, and dispatch." },
+              { icon: MapPin, title: "All 47 Counties", desc: "From Nairobi & Mombasa to Kisumu, Eldoret, Nakuru, and beyond." },
+            ].map((trust, i) => (
+              <Card key={i} className="bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 p-6 rounded-2xl flex items-start gap-4">
+                <div className="h-11 w-11 rounded-xl bg-brand-red/10 text-brand-red flex items-center justify-center shrink-0">
+                  <trust.icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-sm font-black tracking-[0.4em] uppercase text-slate-900 mb-8">{item.title}</h3>
-                <p className="text-[12px] text-slate-500 leading-relaxed font-bold uppercase tracking-widest">{item.desc}</p>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{trust.title}</h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{trust.desc}</p>
+                </div>
               </Card>
             ))}
           </div>
 
-          {/* Business KPI Dashboard - High Speed Style */}
-          <div className="mt-32 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 border border-slate-200 bg-white p-0 overflow-hidden rounded-2xl max-w-7xl mx-auto shadow-2xl">
-            {[
-              { val: "5.2K", label: "Cars Sold" },
-              { val: "4.9/5", label: "Happy Customers" },
-              { val: "100%", label: "Verified Cars" },
-              { val: "47", label: "Service Locations" }
-            ].map((stat, i) => (
-              <div key={i} className="text-center py-16 first:border-l-0 border-l border-slate-100 group hover:bg-slate-900 transition-all duration-700">
-                <p className="text-4xl md:text-5xl font-black font-mono tracking-tighter text-slate-900 mb-3 group-hover:text-white">{stat.val}</p>
-                <p className="text-[11px] uppercase font-black text-slate-400 tracking-[0.5em] group-hover:text-white/60 transition-colors">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Customer Support Quick Link */}
-      <section className="py-24 bg-white border-t border-slate-100">
-        <div className="container mx-auto px-4">
-          <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8 bg-slate-50 p-8 md:p-12 rounded-3xl border border-slate-200 shadow-xl">
-            <div className="space-y-4 text-center md:text-left">
-              <h3 className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic">Professional <span className="text-brand-red">Support.</span></h3>
-              <p className="text-slate-500 text-xs font-bold uppercase tracking-widest leading-relaxed max-w-md">
-                Need assistance with your automotive inquiry? Our executive support desk is operational and ready to assist.
+          <div className="space-y-4">
+            <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-red">Real Customer Witnesses</p>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                First Cars, Upgrades &amp; Happy Doorstep Deliveries
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Hear from real drivers across Kenya about our customer service, financing, and after-sales care.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
-              <Button className="bg-slate-900 text-white h-14 px-10 rounded-xl text-[10px] font-black uppercase tracking-widest" onClick={() => navigate("/support")}>
-                Get Support Now
-              </Button>
-              <Button variant="outline" className="border-slate-200 h-14 px-10 rounded-xl text-[10px] font-black uppercase tracking-widest" onClick={() => navigate("/help-center")}>
-                Help Center
-              </Button>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {CUSTOMER_WITNESSES.map((w, i) => (
+                <Card key={i} className="overflow-hidden bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col shadow-sm hover:shadow-xl transition-all">
+                  <div className="relative h-52 bg-slate-900 overflow-hidden">
+                    <img
+                      src={w.image}
+                      alt={`${w.name} - ${w.tag}`}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover object-top"
+                    />
+                    <Badge className="absolute top-3 left-3 bg-slate-950/85 text-white border border-white/15 text-[11px] font-bold">
+                      {w.tag}
+                    </Badge>
+                  </div>
+                  <div className="p-5 flex flex-col flex-1 space-y-3">
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star key={s} className="h-3.5 w-3.5 fill-brand-red text-brand-red" />
+                      ))}
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed flex-1">
+                      &ldquo;{w.quote}&rdquo;
+                    </p>
+                    <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+                      <p className="font-bold text-slate-900 dark:text-white text-sm">{w.name}</p>
+                      <p className="text-xs font-semibold text-brand-red">{w.location}</p>
+                    </div>
+                  </div>
+                </Card>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Action Footer Call - Direct Business Lead */}
-      <section className="py-24 bg-slate-900 relative border-t-4 border-brand-red">
-        <div className="container mx-auto px-4 flex flex-col lg:flex-row items-center justify-center text-center lg:text-left gap-16">
-          <div className="space-y-6">
-             <p className="text-[12px] font-black uppercase tracking-[0.8em] text-brand-red drop-shadow-sm">Get in Touch</p>
-             <h4 className="text-3xl md:text-5xl font-black tracking-tight text-white leading-none uppercase italic drop-shadow-lg">Contact <br /> <span className="text-white/40">Us Today.</span></h4>
-          </div>
-          <div className="flex flex-col gap-4 w-full md:w-auto items-center lg:items-start">
-             <Button size="lg" className="rounded-md h-20 px-20 bg-white text-primary hover:bg-brand-red hover:text-white font-black text-[12px] uppercase tracking-[0.4em] transition-all shadow-2xl border-none" onClick={() => navigate("/contact")}>
-                <span>Talk to our Team</span>
-             </Button>
-             <div className="flex items-center gap-2 text-[10px] font-black text-white/50 uppercase tracking-[0.4em]">
-                <Activity className="h-3 w-3 animate-pulse text-brand-red" />
-                Average response time: 12 minutes
-             </div>
+      {/* 8. FINAL CTA */}
+      <section className="py-16 bg-slate-950 text-white border-t-4 border-brand-red">
+        <div className="container mx-auto px-4 max-w-4xl text-center space-y-6">
+          <h2 className="text-3xl sm:text-4xl font-extrabold">
+            Ready to Buy Your Car From Home?
+          </h2>
+          <p className="text-slate-300 text-base max-w-2xl mx-auto">
+            Order for yourself or surprise someone special in Kenya. We handle the paperwork and deliver to the doorstep in 7 working days.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+            <Button
+              size="lg"
+              className="rounded-xl h-12 sm:h-14 px-8 bg-brand-red hover:bg-brand-red/90 text-white font-bold text-sm shadow-xl"
+              onClick={() => navigate("/catalogue")}
+            >
+              Browse Cars
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+            <Button
+              size="lg"
+              className="rounded-xl h-12 sm:h-14 px-8 bg-[#25D366] hover:bg-[#20ba54] text-white font-bold text-sm shadow-xl"
+              asChild
+            >
+              <a
+                href="https://wa.me/254722827458?text=Hello%20Justice%20Ultimate%20Automobiles,%20I%20would%20like%20to%20order%20a%20car%20for%20delivery."
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle className="mr-2 h-4 w-4" />
+                Contact Us on WhatsApp
+              </a>
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="rounded-xl h-12 sm:h-14 px-8 border-white/30 bg-white/10 hover:bg-white hover:text-slate-900 text-white font-bold text-sm"
+              onClick={() => navigate("/contact")}
+            >
+              <Phone className="mr-2 h-4 w-4" />
+              Contact Page
+            </Button>
           </div>
         </div>
       </section>

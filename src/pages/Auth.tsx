@@ -523,238 +523,310 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background selection:bg-brand-red selection:text-white font-sans antialiased overflow-x-hidden text-left">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 selection:bg-brand-red selection:text-white font-sans antialiased overflow-x-hidden text-left text-slate-900 dark:text-slate-100">
       <Header />
       <div className="pt-20">
-        <Snowfall />
         <HolidayBanner />
 
-        {/* Background Overlays */}
-        <div className="fixed inset-0 pointer-events-none z-0 opacity-[0.03]">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_-20%,hsl(var(--primary)/0.1),transparent_70%)]" />
-          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
-        </div>
-
-        {/* Professional Marquee - Institutional Branding */}
-        <div className="bg-primary/80 backdrop-blur-md text-white py-2 overflow-hidden border-b border-white/5 relative z-30 shadow-2xl">
-          <div className="flex whitespace-nowrap animate-marquee-professional">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center shrink-0">
-                <span className="mx-12 flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em]">
-                  <Shield className="h-3 w-3 text-brand-red" />
-                  Secure Identity Terminal
-                </span>
-                <span className="mx-12 flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em]">
-                  <Globe className="h-3 w-3 text-brand-red" />
-                  Global Access Network
-                </span>
-                <span className="mx-12 flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em]">
-                  <Trophy className="h-3 w-3 text-brand-red" />
-                  Justice Verified Authority
-                </span>
-                <span className="mx-12 flex items-center gap-2 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em]">
-                  <Shield className="h-3 w-3 text-brand-red" />
-                  Institutional Security Ledger
-                </span>
+        {/* Clean Hero Header */}
+        <section className="bg-slate-950 text-white border-b border-slate-200 dark:border-slate-800">
+          <div className="container mx-auto px-4 py-10 sm:py-12 max-w-6xl">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-red/20 border border-brand-red/40 text-red-200 text-xs font-bold">
+                  <Shield className="h-3.5 w-3.5 text-brand-red" />
+                  Encrypted &amp; 2FA Protected Account
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+                  {isSignUp ? "Create Your Account" : "Sign In to Your Account"}
+                </h1>
+                <p className="text-sm text-slate-300">
+                  Track your car orders, manage Lipa Mdogo Mdogo &amp; asset financing applications, or submit trade-in requests.
+                </p>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Secondary Marquee - Identity Insights */}
-        <div className="bg-black/90 text-white/60 py-1.5 overflow-hidden border-b border-white/5 relative z-30">
-          <div className="flex whitespace-nowrap animate-marquee-professional" style={{ animationDirection: 'reverse', animationDuration: '60s' }}>
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center shrink-0">
-                <span className="mx-12 flex items-center gap-2 text-[8px] font-black uppercase tracking-[0.4em]">
-                  <Lock className="h-2.5 w-2.5 text-primary" />
-                  Slide 2: Encrypted Session active
-                </span>
-                <span className="mx-12 flex items-center gap-2 text-[8px] font-black uppercase tracking-[0.4em]">
-                  <Activity className="h-2.5 w-2.5 text-primary" />
-                  Biometric Gateway Ready
-                </span>
-                <span className="mx-12 flex items-center gap-2 text-[8px] font-black uppercase tracking-[0.4em]">
-                  <CheckCircle className="h-2.5 w-2.5 text-primary" />
-                  Certified Access Protocol
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <style>{`
-          @keyframes marquee-professional {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
-          }
-          .animate-marquee-professional {
-            animation: marquee-professional 40s linear infinite;
-          }
-        `}</style>
-
-        {/* Hero Header */}
-        <section className="relative flex items-center justify-center border-b border-border py-16 sm:py-24 overflow-hidden">
-          <HeroSlider />
-          <div className="container mx-auto px-4 relative z-10 text-center">
-            <div className="max-w-4xl mx-auto space-y-4 animate-in fade-in duration-700">
-              <p className="text-[10px] font-bold tracking-[0.3em] uppercase text-brand-red">Identity Gate: {sale.year}</p>
-              <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-foreground uppercase">
-                Identity <span className="text-brand-red">Terminal.</span>
-              </h1>
-              <p className="text-xs md:text-sm text-muted-foreground font-medium max-w-2xl mx-auto leading-relaxed">
-                Authenticate via our secure protocol to access the Justice Ultimate ecosystem. <br />
-                Enterprise-grade encryption and 2FA protection active.
-              </p>
+              <Button
+                variant="outline"
+                onClick={() => navigate("/catalogue")}
+                className="rounded-xl border-white/30 bg-white/10 hover:bg-white hover:text-slate-900 text-white font-bold text-xs h-10 px-5 w-fit"
+              >
+                <ArrowLeft className="h-4 w-4 mr-1.5" />
+                Browse Cars
+              </Button>
             </div>
           </div>
         </section>
 
-        <div className="container mx-auto px-4 py-8 md:py-12 relative z-10">
-          <div className="max-w-7xl mx-auto flex flex-col lg:grid lg:grid-cols-5 gap-8 lg:gap-12 items-start">
+        <div className="container mx-auto px-4 py-8 sm:py-12 max-w-6xl">
+          <div className="grid lg:grid-cols-12 gap-8 items-start">
+            {/* Main Auth Card (Span 7) */}
+            <div className="lg:col-span-7">
+              <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xl rounded-2xl overflow-hidden">
+                {/* Clean Mode Switcher Tabs */}
+                <div className="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-950/60 p-1.5 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsSignUp(false)}
+                    className={`py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                      !isSignUp
+                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
+                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <Lock className="h-4 w-4 text-brand-red" />
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsSignUp(true)}
+                    className={`py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+                      isSignUp
+                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
+                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <UserPlus className="h-4 w-4 text-brand-red" />
+                    Create Account
+                  </button>
+                </div>
 
-            {/* Auth Card (3 columns on large, full on small) */}
-            <div className="w-full lg:col-span-3 order-1 lg:order-1">
-              <Card className="border-border bg-background shadow-2xl rounded-md overflow-hidden animate-in zoom-in duration-500 h-full">
-                <CardHeader className="border-b border-border/50 bg-secondary/5 p-4 sm:p-6">
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                     <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                           {isSignUp ? <UserPlus className="h-5 w-5" /> : <Lock className="h-5 w-5" />}
-                        </div>
-                        <div>
-                           <CardTitle className="text-sm font-black uppercase tracking-widest leading-none">
-                              {isSignUp ? "Account Registration" : "Authentication Required"}
-                           </CardTitle>
-                           <CardDescription className="text-[10px] font-bold uppercase tracking-tighter mt-1">
-                              {isSignUp ? "Create a new corporate identity" : "Access your secure workspace"}
-                           </CardDescription>
-                        </div>
-                     </div>
-                     <Button
-                       variant="ghost"
-                       className="text-[10px] font-black uppercase tracking-widest text-brand-red hover:bg-brand-red/5 p-0 h-auto sm:h-10 sm:px-4 shrink-0"
-                       onClick={() => {
-                         setIsSignUp(!isSignUp);
-                         window.scrollTo({ top: 0, behavior: 'smooth' });
-                       }}
-                     >
-                        {isSignUp ? "Already Registered? Sign In" : "New Client? Register Here"}
-                     </Button>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="p-4 sm:p-8">
-                  {/* Login Form */}
+                <CardContent className="p-5 sm:p-8">
                   {!isSignUp ? (
-                    <form onSubmit={handleLogin} className="space-y-6 w-full max-w-lg mx-auto">
-                      <div className="space-y-2">
-                         <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Authorized Email</Label>
-                         <div className="relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input type="email" placeholder="email@corporate.com" className="h-12 pl-10 rounded-sm text-xs border-border w-full" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                         </div>
+                    <form onSubmit={handleLogin} className="space-y-5">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">Email Address</Label>
+                        <div className="relative">
+                          <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                          <Input
+                            type="email"
+                            placeholder="you@example.com"
+                            className="h-11 pl-10 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-sm"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                          />
+                        </div>
                       </div>
 
-                      <div className="space-y-2">
-                         <div className="flex justify-between items-center">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Encryption Passcode</Label>
-                            <Link to="/reset-password" id="forgot-password-link" className="text-[9px] font-black uppercase text-brand-red hover:underline">Reset Passcode</Link>
-                         </div>
-                         <div className="relative">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input type={showLoginPassword ? "text" : "password"} placeholder="••••••••" className="h-12 pl-10 pr-10 rounded-sm text-xs border-border w-full" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                            <button type="button" onClick={() => setShowLoginPassword(!showLoginPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                               {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                            </button>
-                         </div>
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between items-center">
+                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">Password</Label>
+                          <Link
+                            to="/reset-password"
+                            id="forgot-password-link"
+                            className="text-xs font-bold text-brand-red hover:underline"
+                          >
+                            Forgot password?
+                          </Link>
+                        </div>
+                        <div className="relative">
+                          <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                          <Input
+                            type={showLoginPassword ? "text" : "password"}
+                            placeholder="••••••••"
+                            className="h-11 pl-10 pr-10 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-sm"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowLoginPassword(!showLoginPassword)}
+                            aria-label="Toggle password visibility"
+                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                          >
+                            {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
                       </div>
 
-                      <div ref={loginTurnstile.containerRef} className="flex justify-center py-2" />
+                      <div ref={loginTurnstile.containerRef} className="flex justify-center py-1" />
 
-                      <Button type="submit" disabled={loading} className="w-full h-14 bg-brand-red hover:bg-brand-red/90 text-white font-black uppercase tracking-[0.2em] text-[11px] rounded-md shadow-xl btn-signal">
-                         {loading ? <Activity className="h-5 w-5 animate-spin mr-2" /> : <Shield className="h-5 w-5 mr-2" />}
-                         Secure Login
+                      <Button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full h-12 bg-brand-red hover:bg-brand-red/90 text-white font-bold text-sm rounded-xl shadow-lg"
+                      >
+                        {loading ? <Activity className="h-4 w-4 animate-spin mr-2" /> : <Shield className="h-4 w-4 mr-2" />}
+                        Sign In
                       </Button>
 
-                      <div className="relative py-4">
-                         <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div>
-                         <div className="relative flex justify-center text-[8px] font-black uppercase tracking-[0.3em]"><span className="bg-background px-4 text-muted-foreground text-center">Social Auth Gateways</span></div>
+                      <div className="relative py-3">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t border-slate-200 dark:border-slate-800" />
+                        </div>
+                        <div className="relative flex justify-center text-xs font-semibold">
+                          <span className="bg-white dark:bg-slate-900 px-3 text-slate-500 dark:text-slate-400">
+                            Or continue with
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="flex justify-center gap-4">
-                         {[
-                           { icon: googleIcon, onClick: handleGoogleLogin, label: "Google" },
-                           { icon: githubIcon, onClick: handleGitHubLogin, label: "GitHub", invert: true },
-                           { icon: facebookIcon, onClick: handleFacebookLogin, label: "Facebook" }
-                         ].map((p, i) => (
-                           <Button key={i} type="button" variant="outline" className="h-12 w-12 sm:h-14 sm:w-14 rounded-full border-border hover:border-primary/50 transition-all p-0" onClick={p.onClick} disabled={loading}>
-                              <img src={p.icon} alt={p.label} className={`h-5 w-5 sm:h-6 sm:w-6 ${p.invert ? 'dark:invert' : ''}`} />
-                           </Button>
-                         ))}
+                      <div className="grid grid-cols-3 gap-3">
+                        {[
+                          { icon: googleIcon, onClick: handleGoogleLogin, label: "Google" },
+                          { icon: githubIcon, onClick: handleGitHubLogin, label: "GitHub", invert: true },
+                          { icon: facebookIcon, onClick: handleFacebookLogin, label: "Facebook" },
+                        ].map((p, i) => (
+                          <Button
+                            key={i}
+                            type="button"
+                            variant="outline"
+                            className="h-11 rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center gap-2 text-xs font-semibold"
+                            onClick={p.onClick}
+                            disabled={loading}
+                          >
+                            <img src={p.icon} alt={p.label} className={`h-4 w-4 ${p.invert ? "dark:invert" : ""}`} />
+                            <span className="hidden sm:inline">{p.label}</span>
+                          </Button>
+                        ))}
                       </div>
                     </form>
                   ) : (
-                    /* Registration Form */
-                    <form onSubmit={handleRegister} className="space-y-6 w-full">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Full Legal Name</Label>
-                            <div className="relative">
-                               <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                               <Input className="h-12 pl-10 rounded-sm text-xs border-border w-full" placeholder="John Doe" value={regFullName} onChange={(e) => setRegFullName(e.target.value)} required />
-                            </div>
-                         </div>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Corporate Email</Label>
-                            <div className="relative">
-                               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                               <Input className="h-12 pl-10 rounded-sm text-xs border-border w-full" type="email" placeholder="john@company.com" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} required />
-                            </div>
-                         </div>
+                    <form onSubmit={handleRegister} className="space-y-4">
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">Full Name</Label>
+                          <div className="relative">
+                            <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <Input
+                              className="h-11 pl-10 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-sm"
+                              placeholder="John Doe"
+                              value={regFullName}
+                              onChange={(e) => setRegFullName(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">Email Address</Label>
+                          <div className="relative">
+                            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <Input
+                              className="h-11 pl-10 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-sm"
+                              type="email"
+                              placeholder="john@example.com"
+                              value={regEmail}
+                              onChange={(e) => setRegEmail(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Contact Number</Label>
-                            <PhoneInputWithCountryCode value={regPhone} onChange={setRegPhone} countryCode={countryCode} onCountryCodeChange={setCountryCode} required />
-                         </div>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Identity Passcode</Label>
-                            <div className="relative">
-                               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                               <Input type={showRegPassword ? "text" : "password"} className="h-12 pl-10 pr-10 rounded-sm text-xs border-border w-full" placeholder="••••••••" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required />
-                               <button type="button" onClick={() => setShowRegPassword(!showRegPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                                  {showRegPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                </button>
-                            </div>
-                            {regPassword && <p className={`text-[8px] font-black uppercase tracking-widest ${passwordStrength === 'strong' ? 'text-emerald-500' : passwordStrength === 'medium' ? 'text-amber-500' : 'text-brand-red'}`}>Strength: {passwordStrength}</p>}
-                         </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">Phone Number</Label>
+                        <PhoneInputWithCountryCode
+                          value={regPhone}
+                          onChange={setRegPhone}
+                          countryCode={countryCode}
+                          onCountryCodeChange={setCountryCode}
+                          required
+                        />
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Location (County)</Label>
-                            <Combobox options={kenyaLocations.counties.map((c: any) => c.name)} value={countyCity} onValueChange={setCountyCity} placeholder="Select County" />
-                         </div>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Town / Station</Label>
-                            <Combobox options={availableTowns} value={exactLocation} onValueChange={setExactLocation} placeholder={countyCity ? "Select Town" : "Select County First"} />
-                         </div>
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">Password</Label>
+                          <div className="relative">
+                            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <Input
+                              type={showRegPassword ? "text" : "password"}
+                              className="h-11 pl-10 pr-10 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-sm"
+                              placeholder="Min 8 characters"
+                              value={regPassword}
+                              onChange={(e) => setRegPassword(e.target.value)}
+                              required
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowRegPassword(!showRegPassword)}
+                              aria-label="Toggle password visibility"
+                              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                            >
+                              {showRegPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                          {regPassword && (
+                            <p
+                              className={`text-xs font-semibold ${
+                                passwordStrength === "strong"
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : passwordStrength === "medium"
+                                  ? "text-amber-600 dark:text-amber-400"
+                                  : "text-brand-red"
+                              }`}
+                            >
+                              Password strength: {passwordStrength}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">Confirm Password</Label>
+                          <div className="relative">
+                            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <Input
+                              type={showRegPassword ? "text" : "password"}
+                              className="h-11 pl-10 rounded-xl bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-sm"
+                              placeholder="Re-enter password"
+                              value={regConfirmPassword}
+                              onChange={(e) => setRegConfirmPassword(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="flex items-start space-x-3 bg-secondary/5 p-4 rounded-md border border-border">
-                         <Checkbox id="terms" checked={termsAccepted} onCheckedChange={(c) => setTermsAccepted(c === true)} className="mt-1" />
-                         <Label htmlFor="terms" className="text-[9px] font-bold uppercase leading-relaxed text-muted-foreground cursor-pointer">
-                            I acknowledge the Justice Ultimate <Link to="/terms" className="text-brand-red underline">Terms of Engagement</Link> and data protocols.
-                         </Label>
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">County</Label>
+                          <Combobox
+                            options={kenyaLocations.counties.map((c: any) => c.name)}
+                            value={countyCity}
+                            onValueChange={setCountyCity}
+                            placeholder="Select County"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-bold text-slate-700 dark:text-slate-200">Town / Location</Label>
+                          <Combobox
+                            options={availableTowns}
+                            value={exactLocation}
+                            onValueChange={setExactLocation}
+                            placeholder={countyCity ? "Select Town" : "Select County First"}
+                          />
+                        </div>
                       </div>
 
-                      <div ref={signupTurnstile.containerRef} className="flex justify-center py-2" />
+                      <div className="flex items-start space-x-3 bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <Checkbox
+                          id="terms"
+                          checked={termsAccepted}
+                          onCheckedChange={(c) => setTermsAccepted(c === true)}
+                          className="mt-0.5"
+                        />
+                        <Label htmlFor="terms" className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 cursor-pointer">
+                          I agree to the{" "}
+                          <Link to="/terms" className="text-brand-red font-bold underline">
+                            Terms of Use
+                          </Link>{" "}
+                          and{" "}
+                          <Link to="/privacy" className="text-brand-red font-bold underline">
+                            Privacy Policy
+                          </Link>
+                          .
+                        </Label>
+                      </div>
 
-                      <Button type="submit" disabled={loading} className="w-full h-14 bg-brand-red hover:bg-brand-red/90 text-white font-black uppercase tracking-[0.2em] text-[11px] rounded-md shadow-xl btn-signal">
-                         {loading ? <Activity className="h-5 w-5 animate-spin mr-2" /> : <UserPlus className="h-5 w-5 mr-2" />}
-                         Initiate Registration
+                      <div ref={signupTurnstile.containerRef} className="flex justify-center py-1" />
+
+                      <Button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full h-12 bg-brand-red hover:bg-brand-red/90 text-white font-bold text-sm rounded-xl shadow-lg"
+                      >
+                        {loading ? <Activity className="h-4 w-4 animate-spin mr-2" /> : <UserPlus className="h-4 w-4 mr-2" />}
+                        Create Account
                       </Button>
                     </form>
                   )}
@@ -762,60 +834,57 @@ const Auth = () => {
               </Card>
             </div>
 
-            {/* Sidebar Information (2 columns on large, full on small) */}
-            <div className="w-full lg:col-span-2 space-y-6 md:space-y-8 order-2 lg:order-2">
-              <Card className="rounded-md border-border bg-secondary/5 overflow-hidden">
-                 <CardHeader className="pb-3 border-b border-border/50">
-                    <CardTitle className="text-[11px] font-black uppercase tracking-[0.2em]">Security Protocol</CardTitle>
-                 </CardHeader>
-                 <CardContent className="pt-6 space-y-6">
-                    {[
-                      { icon: Shield, title: "Biometric Capable", desc: "Access via fingerprint or face ID available post-auth." },
-                      { icon: Globe, title: "Encrypted Network", desc: "All sessions are proxied via secure Justice relay." },
-                      { icon: Trophy, title: "Verified Identity", desc: "Only authorized personnel and clients gain access." }
-                    ].map((p, i) => (
-                      <div key={i} className="flex gap-4">
-                         <div className="h-8 w-8 rounded bg-background border border-border flex items-center justify-center shrink-0">
-                            <p.icon className="h-4 w-4 text-primary" />
-                         </div>
-                         <div>
-                            <p className="text-[10px] font-black uppercase tracking-tight">{p.title}</p>
-                            <p className="text-[9px] font-bold text-muted-foreground uppercase leading-tight">{p.desc}</p>
-                         </div>
+            {/* Sidebar Information (Span 5) */}
+            <div className="lg:col-span-5 space-y-6">
+              <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
+                <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <CardTitle className="text-sm font-extrabold text-slate-900 dark:text-white">
+                    Why Create an Account?
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-5 space-y-4">
+                  {[
+                    { icon: Shield, title: "2FA & Biometric Security", desc: "Email OTP, authenticator app, or biometric protection." },
+                    { icon: Globe, title: "Live Order & Plate Tracking", desc: "Follow registration, logbook & 7-day delivery updates." },
+                    { icon: Trophy, title: "Saved Cars & Financing", desc: "Track your wishlist, asset finance, and trade-in status." },
+                  ].map((item, i) => (
+                    <div key={i} className="flex gap-3.5 items-start">
+                      <div className="h-9 w-9 rounded-xl bg-brand-red/10 text-brand-red flex items-center justify-center shrink-0">
+                        <item.icon className="h-4 w-4" />
                       </div>
-                    ))}
-                 </CardContent>
-              </Card>
-
-              <Card className="rounded-md border-border bg-background shadow-sm">
-                 <CardHeader className="pb-3 border-b border-border/50">
-                    <CardTitle className="text-[11px] font-black uppercase tracking-[0.2em]">Business Integrity</CardTitle>
-                 </CardHeader>
-                 <CardContent className="p-6 space-y-4">
-                    <div className="flex items-center gap-3">
-                       <CheckCircle className="h-4 w-4 text-emerald-500" />
-                       <p className="text-[9px] font-black uppercase">GDPR & Data Act Compliant</p>
+                      <div>
+                        <p className="text-xs font-bold text-slate-900 dark:text-white">{item.title}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{item.desc}</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                       <Activity className="h-4 w-4 text-primary animate-pulse" />
-                       <p className="text-[9px] font-black uppercase text-primary">System Monitoring Active</p>
-                    </div>
-                 </CardContent>
-              </Card>
-
-              <Card className="rounded-md border-border bg-primary text-white overflow-hidden relative">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,hsl(var(--accent)/0.2),transparent_50%)]" />
-                <CardContent className="pt-8 pb-6 text-center space-y-4 relative z-10">
-                  <Lock className="h-8 w-8 text-brand-red mx-auto" />
-                  <h3 className="text-xs font-black uppercase tracking-widest">Support Terminal</h3>
-                  <p className="text-xl font-black font-mono tracking-tighter">0722 827 458</p>
-                  <Button variant="outline" className="w-full bg-white/5 border-white/20 text-[10px] font-black uppercase tracking-widest h-10 rounded-sm hover:bg-white hover:text-primary transition-all" onClick={() => window.open("https://wa.me/254722827458")}>Secure Inquiry</Button>
+                  ))}
                 </CardContent>
               </Card>
 
-              <Button variant="outline" className="w-full h-12 rounded-md border-border text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all hover:bg-secondary" onClick={() => navigate("/")}>
-                 <ArrowLeft className="h-3 w-3" /> Return to Terminal
-              </Button>
+              <Card className="bg-slate-950 text-white border border-slate-800 rounded-2xl p-6 space-y-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-brand-red">Need Help Signing In?</p>
+                  <h3 className="text-lg font-extrabold">Talk to Our Support Desk</h3>
+                  <p className="text-xs text-slate-300">Available Mon–Sun for account or vehicle assistance.</p>
+                </div>
+                <p className="text-xl font-extrabold tracking-tight text-white">+254 722 827 458</p>
+                <div className="flex flex-wrap gap-2.5">
+                  <Button
+                    className="bg-[#25D366] hover:bg-[#20ba54] text-white font-bold text-xs rounded-xl h-10 px-4 flex items-center gap-2"
+                    onClick={() => window.open("https://wa.me/254722827458", "_blank")}
+                  >
+                    <img src="/images/wicon.jfif" alt="WhatsApp" className="h-4 w-4 rounded-full object-cover" />
+                    WhatsApp Support
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="border-white/25 bg-white/10 hover:bg-white hover:text-slate-900 text-white font-bold text-xs rounded-xl h-10 px-4"
+                    onClick={() => navigate("/")}
+                  >
+                    Back to Home
+                  </Button>
+                </div>
+              </Card>
             </div>
           </div>
         </div>
@@ -849,7 +918,6 @@ const Auth = () => {
         preferredMethod={preferred2FAMethod}
         onSuccess={async () => { if (pendingUserId) { setShow2FADialog(false); await completeLogin(pendingUserId, undefined, pendingUserEmail); } }}
       />
-      <Footer />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import LoadingScreen from "@/components/LoadingScreen";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import { getCurrentSale } from "@/lib/currentSale";
 import { getRecentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } from "@/lib/recentSearches";
 import { X as XIcon, Clock as ClockIcon } from "lucide-react";
@@ -20,6 +20,8 @@ import FullscreenImageViewer from "@/components/FullscreenImageViewer";
 import QuickViewModal from "@/components/QuickViewModal";
 import { LiveViewers, StockUrgency } from "@/components/SocialProof";
 import { CarCard } from "@/components/CarCard";
+import WhatsAppCarRequest from "@/components/WhatsAppCarRequest";
+import { applyCarSearchFilter } from "@/lib/carSearch";
 import {
   Tooltip,
   TooltipContent,
@@ -53,6 +55,7 @@ const Catalogue = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
+  const [debouncedSearch, setDebouncedSearch] = useState(searchParams.get("search") || "");
   const [filters, setFilters] = useState({
     brand: searchParams.get("brand") || "all",
     year: "all",
@@ -66,9 +69,10 @@ const Catalogue = () => {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const { user } = useAuth();
   const { toast } = useToast();
-  const itemsPerPage = 1000;
+  const itemsPerPage = 24;
   const [recentSearches, setRecentSearches] = useState<string[]>(() => getRecentSearches("catalogue"));
   const [showRecent, setShowRecent] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState<{ images: string[]; title: string } | null>(null);
 
   const [quickViewOpen, setQuickViewOpen] = useState(false);
@@ -79,15 +83,40 @@ const Catalogue = () => {
     window.scrollTo(0, 0);
   }, []);
 
+  // Sync URL query params when navigating from Home / Footer search
   useEffect(() => {
-    const q = searchQuery.trim();
-    if (!q) return;
+    const paramSearch = searchParams.get("search") || "";
+    const paramBrand = searchParams.get("brand") || "all";
+    setSearchQuery(paramSearch);
+    setDebouncedSearch(paramSearch);
+    setFilters((prev) => ({ ...prev, brand: paramBrand || "all" }));
+  }, [searchParams]);
+
+  // Close search suggestions on outside click
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setShowRecent(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  // Debounce search input to avoid firing a query on every keystroke
+  useEffect(() => {
     const t = setTimeout(() => {
-      addRecentSearch(q, "catalogue");
-      setRecentSearches(getRecentSearches("catalogue"));
-    }, 1200);
+      setDebouncedSearch(searchQuery);
+    }, 300);
     return () => clearTimeout(t);
   }, [searchQuery]);
+
+  useEffect(() => {
+    const q = debouncedSearch.trim();
+    if (!q) return;
+    addRecentSearch(q, "catalogue");
+    setRecentSearches(getRecentSearches("catalogue"));
+  }, [debouncedSearch]);
 
   const { data: brands = [] } = useQuery({
     queryKey: ['brands'],
@@ -116,17 +145,8 @@ const Catalogue = () => {
 
   const buildCarsQuery = () => {
     let query = supabase.from("cars").select("*", { count: 'exact' });
-    if (searchQuery) {
-      const q = searchQuery.trim();
-      const safe = q.replace(/[,()]/g, " ");
-      const conditions = [
-        `make.ilike.%${safe}%`, `model.ilike.%${safe}%`, `color.ilike.%${safe}%`,
-        `fuel_type.ilike.%${safe}%`, `transmission.ilike.%${safe}%`, `drive_type.ilike.%${safe}%`,
-        `engine.ilike.%${safe}%`, `mileage.ilike.%${safe}%`, `stock_id.ilike.%${safe}%`,
-        `vin.ilike.%${safe}%`, `description.ilike.%${safe}%`, `notes.ilike.%${safe}%`, `status.ilike.%${safe}%`,
-      ];
-      if (/^\d{4}$/.test(q)) conditions.push(`year.eq.${q}`);
-      query = query.or(conditions.join(","));
+    if (debouncedSearch) {
+      query = applyCarSearchFilter(query, debouncedSearch);
     }
     if (filters.brand !== "all") query = query.eq("make", filters.brand);
     const locationParam = searchParams.get("location");
@@ -136,33 +156,61 @@ const Catalogue = () => {
     if (filters.fuelType !== "all") query = query.eq("fuel_type", filters.fuelType);
     if (filters.priceRange !== "all") {
       const [min, max] = filters.priceRange.split("-").map(Number);
-      if (max) query = query.gte("price", min).lte("price", max);
-      else query = query.gte("price", min);
+      if (!isNaN(min)) query = query.gte("price", min);
+      if (!isNaN(max) && max > 0) query = query.lte("price", max);
     }
     if (stockFilter === "in-stock") query = query.neq("status", "sold");
     else if (stockFilter === "sold-out") query = query.eq("status", "sold");
     return query;
   };
 
-  const { data: carsData, isLoading } = useQuery({
-    queryKey: ['cars', searchQuery, filters, stockFilter, currentPage],
-    queryFn: async () => {
-      const from = (currentPage - 1) * itemsPerPage;
+  const {
+    data: carsPages,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ['cars', debouncedSearch, filters, stockFilter],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam = 0 }) => {
+      const from = pageParam * itemsPerPage;
       const to = from + itemsPerPage - 1;
       const { data, error, count } = await buildCarsQuery().range(from, to).order("created_at", { ascending: false });
       if (error) throw error;
-      return { cars: data || [], total: count || 0 };
+      return { cars: data || [], total: count || 0, page: pageParam };
     },
-    staleTime: 0,
-    placeholderData: (previousData) => previousData,
+    getNextPageParam: (lastPage, allPages) => {
+      const loaded = allPages.reduce((sum, p) => sum + p.cars.length, 0);
+      return loaded < lastPage.total ? lastPage.page + 1 : undefined;
+    },
+    staleTime: 3 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
-  const cars = carsData?.cars || [];
-  const totalPages = Math.ceil((carsData?.total || 0) / itemsPerPage);
+  const cars = carsPages?.pages.flatMap((p) => p.cars) || [];
+  const totalCarsCount = carsPages?.pages[0]?.total || 0;
+  const carsData = carsPages ? { total: totalCarsCount } : undefined;
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { setCurrentPage(1); }, [searchQuery, filters, stockFilter]);
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage) return;
 
-  const toggleWishlist = async (e: React.MouseEvent, carId: string) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: "400px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, cars.length]);
+
+  const toggleWishlist = useCallback(async (e: React.MouseEvent, carId: string) => {
     e.preventDefault();
     e.stopPropagation();
     try {
@@ -172,21 +220,30 @@ const Catalogue = () => {
           const local = JSON.parse(localStorage.getItem("wishlist") || "[]");
           localStorage.setItem("wishlist", JSON.stringify(local.filter((id: string) => id !== carId)));
         }
-        setWishlist(wishlist.filter(id => id !== carId));
-        toast({ title: "Removed from whitelist" });
+        setWishlist(prev => prev.filter(id => id !== carId));
+        toast({ title: "Removed from wishlist" });
       } else {
         if (user) await supabase.from("wishlist").insert({ user_id: user.id, car_id: carId });
         else {
           const local = JSON.parse(localStorage.getItem("wishlist") || "[]");
           localStorage.setItem("wishlist", JSON.stringify([...local, carId]));
         }
-        setWishlist([...wishlist, carId]);
-        toast({ title: "Added to whitelist" });
+        setWishlist(prev => [...prev, carId]);
+        toast({ title: "Added to wishlist" });
       }
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     }
-  };
+  }, [user, wishlist, toast]);
+
+  const handleQuickView = useCallback((e: React.MouseEvent, c: any) => {
+    setSelectedQuickCar(c);
+    setQuickViewOpen(true);
+  }, []);
+
+  const handleZoom = useCallback((imgs: string[], t: string) => {
+    setFullscreen({ images: imgs, title: t });
+  }, []);
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -223,10 +280,8 @@ const Catalogue = () => {
   const uniqueMakes = filterOptions?.uniqueMakes || [];
   const uniqueFuelTypes = filterOptions?.uniqueFuelTypes || [];
 
-  if (isLoading && !carsData) return <LoadingScreen />;
-
   return (
-    <div className="min-h-screen bg-slate-50 selection:bg-brand-red selection:text-white font-sans antialiased overflow-x-hidden pb-20 text-slate-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 selection:bg-brand-red selection:text-white font-sans antialiased overflow-x-hidden pb-20 text-slate-900 dark:text-slate-100">
       <SEO
         title="Cars for Sale in Kenya | Toyota, Mazda, Mercedes Stock"
         description="Browse our wide collection of high-quality Japanese and European cars for sale in Nairobi. Flexible financing and trade-in options available."
@@ -301,82 +356,143 @@ const Catalogue = () => {
         }
       `}</style>
 
-      {/* Catalogue Hero - Full Fidelity Responsive Institutional Terminal */}
-      <section className="relative w-full h-[50vh] sm:h-[60vh] lg:h-[70vh] min-h-[400px] overflow-hidden bg-slate-900 border-b border-slate-200">
+      {/* Clean Compact Catalogue Header */}
+      <section className="relative w-full bg-slate-950 overflow-hidden border-b border-slate-200 dark:border-slate-800">
         <div className="absolute inset-0 z-0">
           <img
             src="/catalogue.png"
-            alt="Justice Ultimate Automobiles Ledger"
-            className="w-full h-full object-cover object-center"
+            alt="Justice Ultimate Automobiles Stock"
+            decoding="async"
+            className="w-full h-full object-cover object-center opacity-50"
           />
-          {/* Institutional Overlay - Balances visibility and readability */}
-          <div className="absolute inset-0 bg-black/30 z-10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/75 to-slate-950/60" />
         </div>
 
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center px-4 text-center">
-          <div className="w-full max-w-[1400px] space-y-4 md:space-y-6 animate-in slide-in-from-bottom-8 fade-in duration-1000">
-            <div className="flex justify-center mb-2">
-               <Car className="h-8 w-8 sm:h-10 sm:w-10 text-brand-red animate-car-move-large drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]" />
+        <div className="container mx-auto px-4 py-10 sm:py-14 relative z-10">
+          <div className="max-w-5xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand-red/20 border border-brand-red/40 text-red-200 text-xs font-bold">
+                <ShieldCheck className="h-3.5 w-3.5 text-brand-red" />
+                150-Point Inspected • NTSA &amp; KEBS Verified
+              </div>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
+                Car <span className="text-brand-red">Catalogue</span>
+              </h1>
+              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                Clean Japanese &amp; European imports and locally used cars from{" "}
+                <strong className="text-white">KSh 500,000</strong>. Deposits from{" "}
+                <strong className="text-white">KSh 100,000</strong>, up to 90% financing, and 7-day countrywide delivery.
+              </p>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full border border-white/20 bg-black/40 backdrop-blur-xl text-white font-mono text-[8px] sm:text-[10px] font-black tracking-[0.3em] uppercase mx-auto">
-               <span className="h-1.5 w-1.5 rounded-full bg-brand-red animate-pulse" />
-               Our Full Stock: 2026
+            {/* Clear Direct Contact Details Card */}
+            <div className="bg-slate-900/90 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 text-white space-y-2.5 shrink-0 lg:min-w-[300px] shadow-xl">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand-red">Talk to Sales Directly</p>
+              <a href="tel:+254722827458" className="flex items-center gap-2.5 text-sm font-bold hover:text-brand-red transition-colors">
+                <Phone className="h-4 w-4 text-brand-red shrink-0" />
+                +254 722 827 458 / +254 751 555 544
+              </a>
+              <a href="mailto:info@justiceultimateautomobiles.com" className="flex items-center gap-2.5 text-xs text-slate-300 hover:text-white transition-colors break-all">
+                <Mail className="h-4 w-4 text-brand-red shrink-0" />
+                info@justiceultimateautomobiles.com
+              </a>
+              <div className="flex items-center gap-2.5 text-xs text-slate-300">
+                <MapPin className="h-4 w-4 text-emerald-400 shrink-0" />
+                Mpesi Lane 11, Westlands, Nairobi
+              </div>
             </div>
-
-            <h1 className="text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight text-white uppercase drop-shadow-[0_8px_20px_rgba(0,0,0,1)] leading-tight">
-              Car <span className="text-brand-red">Catalogue.</span>
-            </h1>
-
-            <p className="text-[9px] sm:text-[12px] md:text-[14px] lg:text-[16px] text-white/90 font-medium max-w-2xl mx-auto leading-relaxed uppercase tracking-[0.2em] drop-shadow-[0_4px_12px_rgba(0,0,0,1)] px-4">
-              Browse our high-quality Japanese and European cars. <br className="hidden sm:block" />
-              Every car is fully inspected and verified before being listed.
-            </p>
           </div>
         </div>
       </section>
 
-      <style>{`
-        @keyframes bike-move {
-          0%, 100% { transform: translateX(0); }
-          50% { transform: translateX(4px); }
-        }
-        .animate-bike-move {
-          animation: bike-move 1.5s infinite ease-in-out;
-        }
-      `}</style>
-
-      {/* Search and Filter */}
-      <section className="relative z-20 -mt-6 sm:-mt-8">
-        <div className="container mx-auto px-2 sm:px-4">
-          <div className="max-w-6xl mx-auto relative group">
-            {/* Hazard Pattern Border - Background layer */}
-            <div className="absolute -inset-[1px] sm:-inset-[2px] rounded-xl sm:rounded-2xl overflow-hidden animate-hazard-border opacity-60 group-hover:opacity-100 transition-opacity duration-500"
-                 style={{
-                   backgroundImage: 'repeating-linear-gradient(-45deg, #ef4444, #ef4444 8px, #fbbf24 8px, #fbbf24 16px)'
-                 }}
-            />
-
-            {/* Inner Content - Solid background to mask the hazard pattern center */}
-            <div className="relative bg-white dark:bg-slate-900 border border-transparent p-3 sm:p-4 shadow-2xl flex flex-col gap-3 sm:gap-4 rounded-lg sm:rounded-xl backdrop-blur-md m-[1px]">
-              <div className="flex flex-col md:flex-row gap-3 sm:gap-4">
-              <div className="flex-1 relative group">
+      {/* Clean Search and Filter Bar */}
+      <section className="relative z-20 -mt-5 sm:-mt-6">
+        <div className="container mx-auto px-3 sm:px-4">
+          <div className="max-w-6xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xl flex flex-col gap-3.5 rounded-2xl">
+            <div className="flex flex-col md:flex-row gap-3">
+              <div className="flex-1 relative group" ref={searchBoxRef}>
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-brand-red" />
                 <Input
-                  placeholder="Search for a car (e.g. Toyota, Nissan)..."
+                  placeholder="Search any car (e.g. Toyota Prado, Mazda CX-5, 2019)..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-10 sm:h-12 pl-10 sm:pl-12 rounded-lg bg-slate-50 border-slate-200 focus:border-brand-red/50 focus:ring-brand-red/20 text-[11px] sm:text-[12px] font-bold uppercase tracking-widest text-slate-900"
+                  onFocus={() => setShowRecent(true)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowRecent(true);
+                  }}
+                  className="h-10 sm:h-12 pl-10 sm:pl-12 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus:border-brand-red/50 focus:ring-brand-red/20 text-[11px] sm:text-[12px] font-bold uppercase tracking-widest text-slate-900 dark:text-white placeholder:text-slate-400"
                 />
+                {showRecent && (searchQuery.trim().length > 0 || recentSearches.length > 0) && (
+                  <div className="absolute left-0 right-0 top-full mt-2 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl overflow-hidden">
+                    {searchQuery.trim().length === 0 && recentSearches.length > 0 && (
+                      <div className="p-3 space-y-2">
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          <span className="flex items-center gap-1"><ClockIcon className="h-3 w-3" /> Recent Searches</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              clearRecentSearches("catalogue");
+                              setRecentSearches([]);
+                            }}
+                            className="text-brand-red hover:underline"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {recentSearches.map((term) => (
+                            <button
+                              key={term}
+                              type="button"
+                              onClick={() => {
+                                setSearchQuery(term);
+                                setDebouncedSearch(term);
+                                setShowRecent(false);
+                              }}
+                              className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-brand-red hover:text-white transition-colors"
+                            >
+                              {term}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {searchQuery.trim().length > 0 && cars.length > 0 && (
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto">
+                        {cars.slice(0, 5).map((item: any) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setShowRecent(false);
+                              navigate(`/car/${item.id}`);
+                            }}
+                            className="w-full px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2"
+                          >
+                            <span className="text-xs font-bold text-slate-900 dark:text-white">
+                              {item.year} {item.make} {item.model}
+                            </span>
+                            <span className="text-xs font-extrabold text-brand-red">
+                              KSh {item.price?.toLocaleString()}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950/60">
+                      <WhatsAppCarRequest searchTerm={searchQuery} compact />
+                    </div>
+                  </div>
+                )}
               </div>
-              <div className="flex gap-1 bg-slate-100 p-1 rounded-lg overflow-x-auto no-scrollbar">
+              <div className="flex gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg overflow-x-auto no-scrollbar">
                 {["all", "in-stock", "sold-out"].map((s) => (
                   <Button
                     key={s}
                     variant={stockFilter === s ? "default" : "ghost"}
                     size="sm"
                     onClick={() => setStockFilter(s)}
-                    className={`rounded-md text-[9px] sm:text-[10px] font-bold uppercase tracking-widest px-4 sm:px-6 h-8 sm:h-10 whitespace-nowrap ${stockFilter === s ? "bg-slate-900 text-white shadow-lg" : "text-slate-500 hover:bg-white"}`}
+                    className={`rounded-md text-[9px] sm:text-[10px] font-bold uppercase tracking-widest px-4 sm:px-6 h-8 sm:h-10 whitespace-nowrap ${stockFilter === s ? "bg-slate-900 dark:bg-brand-red text-white shadow-lg" : "text-slate-500 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700"}`}
                   >
                     {s === 'all' ? 'All' : s === 'in-stock' ? 'In Stock' : 'Sold'}
                   </Button>
@@ -386,60 +502,94 @@ const Catalogue = () => {
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
               {[
-                { key: 'brand', label: 'Brand', options: uniqueMakes },
-                { key: 'year', label: 'Year', options: uniqueYears },
-                { key: 'fuelType', label: 'Fuel Type', options: uniqueFuelTypes },
-                { key: 'priceRange', label: 'Price Range', options: ['Under 1M', '1M - 3M', '3M - 5M', '5M - 10M', '10M+'] }
+                { key: 'brand', label: 'Brand', options: uniqueMakes.map((m: any) => ({ value: m.toString(), label: m.toString() })) },
+                { key: 'year', label: 'Year', options: uniqueYears.map((y: any) => ({ value: y.toString(), label: y.toString() })) },
+                { key: 'fuelType', label: 'Fuel Type', options: uniqueFuelTypes.map((ft: any) => ({ value: ft.toString(), label: ft.toString() })) },
+                {
+                  key: 'priceRange',
+                  label: 'Price Range',
+                  options: [
+                    { value: '0-1000000', label: 'Under 1M' },
+                    { value: '1000000-3000000', label: '1M - 3M' },
+                    { value: '3000000-5000000', label: '3M - 5M' },
+                    { value: '5000000-10000000', label: '5M - 10M' },
+                    { value: '10000000-', label: '10M+' },
+                  ],
+                },
               ].map((f) => (
                 <Select key={f.key} value={(filters as any)[f.key]} onValueChange={(val) => setFilters({ ...filters, [f.key]: val })}>
-                  <SelectTrigger className="h-10 sm:h-12 rounded-lg bg-slate-50 border-slate-200 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-700">
+                  <SelectTrigger className="h-10 sm:h-12 rounded-lg bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-slate-700 dark:text-slate-200">
                     <SelectValue placeholder={f.label} />
                   </SelectTrigger>
-                  <SelectContent className="border-slate-200 bg-white">
+                  <SelectContent className="border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">
                     <SelectItem value="all" className="text-[10px] sm:text-[11px] font-bold uppercase">All {f.label}s</SelectItem>
-                    {f.options.map((opt: any) => (
-                      <SelectItem key={opt} value={opt.toString().includes('M') ? opt.toString().replace(/ /g, '').toLowerCase() : opt.toString()} className="text-[10px] sm:text-[11px] font-bold uppercase">{opt}</SelectItem>
+                    {f.options.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value} className="text-[10px] sm:text-[11px] font-bold uppercase">{opt.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               ))}
             </div>
 
-            <div className="flex justify-between items-center px-1 sm:px-2 border-t border-slate-100 pt-2 sm:pt-3">
-              <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400">Found: {carsData?.total || 0}</p>
-              <Button variant="link" size="sm" onClick={clearFilters} className="h-auto p-0 text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-brand-red hover:no-underline hover:text-slate-900 transition-colors">Reset</Button>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                Showing <span className="text-slate-900 dark:text-white">{carsData?.total || 0}</span> vehicles
+              </p>
+              <Button variant="link" size="sm" onClick={clearFilters} className="h-auto p-0 text-xs font-bold text-brand-red hover:no-underline hover:text-slate-900 dark:hover:text-white transition-colors">
+                Reset Filters
+              </Button>
             </div>
+            <WhatsAppCarRequest searchTerm={searchQuery} compact />
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
       {/* Our Car Collection */}
-      <section className="py-12 sm:py-24 relative z-10">
+      <section className="py-8 sm:py-12 relative z-10">
         <div className="container max-w-[2400px] mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Intro SEO text to fix Thin Content issue */}
-          <div className="bg-slate-50 border border-slate-200 p-6 md:p-8 rounded-xl space-y-4 mb-10">
-            <h2 className="text-xl font-black uppercase tracking-tight text-slate-900">Premium Japanese & European Car Imports in Kenya</h2>
-            <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed text-justify uppercase tracking-wide">
-              Browse our live inventory of high-quality vehicles available at the Justice Ultimate Automobiles yard in Westlands, Nairobi. We specialize in importing top-tier Japanese and European cars, ensuring every unit passes a rigorous 150-point inspection and QISJ certification before delivery. Whether you are looking for a fuel-efficient daily driver, a luxury SUV like the Toyota Prado, or a reliable commercial fleet vehicle, our catalogue offers fully vetted options. Take advantage of our Lipa Mdogo Mdogo asset financing, offering up to 90% funding with 48-hour approval.
-            </p>
-          </div>
-          <div className="flex items-center gap-3 mb-6 sm:mb-10 border-b border-slate-100 pb-4 sm:pb-6">
-            <div className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-emerald-500" />
-            <span className="text-sm sm:text-lg font-black text-slate-900 uppercase tracking-tight">In Stock</span>
-            <span className="bg-emerald-100 text-emerald-700 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-black">
-              {carsData?.total || 0}
+          <div className="flex items-center justify-between gap-3 mb-6 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+              <span className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Available Vehicles</span>
+              <span className="bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 rounded-full text-xs font-bold">
+                {carsData?.total || 0}
+              </span>
+            </div>
+            <span className="hidden sm:inline-block text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Lipa Mdogo Mdogo • 7-Day Countrywide Delivery
             </span>
           </div>
 
-          {cars.length === 0 ? (
-            <div className="bg-white border border-dashed border-slate-200 rounded-2xl p-12 sm:p-24 text-center max-w-4xl mx-auto shadow-2xl">
-              <Car className="h-8 w-8 sm:h-12 sm:w-12 mx-auto mb-6 sm:mb-8 text-brand-red opacity-20" />
-              <h3 className="text-xl sm:text-2xl font-black tracking-tighter uppercase mb-2 sm:mb-4 text-slate-900">No Cars Found</h3>
-              <p className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-widest leading-relaxed mb-8 sm:mb-10 max-w-md mx-auto">
-                We couldn't find any cars matching your search. You can order exactly what you want directly from Japan through our team.
-              </p>
-              <Button onClick={clearFilters} className="bg-slate-900 font-black text-[10px] sm:text-[11px] uppercase tracking-[0.2em] sm:tracking-[0.3em] px-8 sm:px-12 h-12 sm:h-14 rounded-xl shadow-xl hover:bg-brand-red transition-all duration-500">
+          {isLoading && !carsData ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-8 gap-4 sm:gap-6 lg:gap-8 xl:gap-10">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div key={idx} className="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm animate-pulse">
+                  <div className="aspect-[4/3] bg-slate-200 dark:bg-slate-800" />
+                  <div className="p-4 space-y-3 bg-slate-900">
+                    <div className="h-3 w-24 bg-slate-700 rounded" />
+                    <div className="h-5 w-3/4 bg-slate-700 rounded" />
+                    <div className="flex gap-2">
+                      <div className="h-5 w-14 bg-slate-800 rounded" />
+                      <div className="h-5 w-14 bg-slate-800 rounded" />
+                    </div>
+                    <div className="h-11 w-full bg-slate-800 rounded-lg" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : cars.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl p-8 sm:p-16 text-center max-w-4xl mx-auto shadow-2xl space-y-6">
+              <Car className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-brand-red opacity-40" />
+              <div className="space-y-2">
+                <h3 className="text-xl sm:text-2xl font-black tracking-tighter uppercase text-slate-900 dark:text-white">No Matching Cars Found</h3>
+                <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                  We couldn&apos;t find any cars matching your search. Tell us what you&apos;re looking for and we&apos;ll source it directly for you.
+                </p>
+              </div>
+              <div className="text-left">
+                <WhatsAppCarRequest searchTerm={searchQuery} />
+              </div>
+              <Button onClick={clearFilters} className="bg-slate-900 dark:bg-brand-red text-white font-black text-[10px] sm:text-[11px] uppercase tracking-[0.2em] sm:tracking-[0.3em] px-8 sm:px-12 h-12 sm:h-14 rounded-xl shadow-xl hover:bg-brand-red transition-all duration-500">
                 Clear Filters
               </Button>
             </div>
@@ -452,19 +602,25 @@ const Catalogue = () => {
                     car={car}
                     isWhitelisted={wishlist.includes(car.id)}
                     onToggleWishlist={toggleWishlist}
-                    onQuickView={(e, c) => { setSelectedQuickCar(c); setQuickViewOpen(true); }}
-                    onZoom={(imgs, t) => setFullscreen({ images: imgs, title: t })}
+                    onQuickView={handleQuickView}
+                    onZoom={handleZoom}
                   />
                 ))}
               </div>
 
-              {carsData?.total && carsData.total > cars.length ? (
-                <div className="mt-16 text-center">
-                   <p className="text-sm text-slate-400 font-bold uppercase tracking-widest">
-                      Displaying {cars.length} of {carsData.total} Available Cars
-                   </p>
-                </div>
-              ) : null}
+              {/* Endless scroll sentinel */}
+              <div ref={loadMoreRef} className="mt-8 flex justify-center py-4">
+                {isFetchingNextPage && (
+                  <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <span className="h-2 w-2 rounded-full bg-brand-red animate-ping" />
+                    Loading more cars...
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-12 max-w-4xl mx-auto">
+                <WhatsAppCarRequest searchTerm={searchQuery} />
+              </div>
             </>
           )}
         </div>
@@ -473,31 +629,31 @@ const Catalogue = () => {
       {/* Our Services */}
       <section className="container mx-auto px-4 pb-20">
         <div className="grid md:grid-cols-2 gap-8">
-           <div className="bg-white border border-slate-200 p-10 rounded-2xl flex flex-col items-center text-center space-y-6 shadow-lg hover:shadow-2xl hover:border-primary/30 transition-all group">
-              <div className="h-16 w-16 rounded-xl bg-slate-100 flex items-center justify-center text-slate-900 group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
+           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 rounded-2xl flex flex-col items-center text-center space-y-6 shadow-lg hover:shadow-2xl hover:border-primary/30 transition-all group">
+              <div className="h-16 w-16 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-900 dark:text-white group-hover:bg-primary group-hover:text-white transition-all duration-500 shadow-inner">
                  <CreditCard className="h-8 w-8" />
               </div>
               <div className="space-y-2">
-                 <h4 className="text-xl font-black uppercase tracking-tight text-slate-900">Easy Car Financing</h4>
+                 <h4 className="text-xl font-black uppercase tracking-tight text-slate-900 dark:text-white">Easy Car Financing</h4>
                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest max-w-sm leading-relaxed">Get up to 90% financing from top banks. Fast approval in 48 hours.</p>
               </div>
-              <Button size="lg" className="px-12 h-14 rounded-xl bg-slate-900 hover:bg-brand-red text-white font-black text-[11px] uppercase tracking-[0.3em] transition-all duration-500" onClick={() => navigate("/asset-finance")}>
+              <Button size="lg" className="px-12 h-14 rounded-xl bg-slate-900 dark:bg-brand-red hover:bg-brand-red text-white font-black text-[11px] uppercase tracking-[0.3em] transition-all duration-500" onClick={() => navigate("/asset-finance")}>
                 Apply for a Car Loan
               </Button>
            </div>
-           <div className="bg-white border border-slate-200 p-10 rounded-2xl flex flex-col items-center text-center space-y-6 shadow-lg hover:shadow-2xl hover:border-brand-red/30 transition-all group">
-              <div className="h-16 w-16 rounded-xl bg-slate-100 flex items-center justify-center text-slate-900 group-hover:bg-brand-red group-hover:text-white transition-all duration-500 shadow-inner">
+           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 rounded-2xl flex flex-col items-center text-center space-y-6 shadow-lg hover:shadow-2xl hover:border-brand-red/30 transition-all group">
+              <div className="h-16 w-16 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-900 dark:text-white group-hover:bg-brand-red group-hover:text-white transition-all duration-500 shadow-inner">
                  <Headphones className="h-8 w-8" />
               </div>
               <div className="space-y-2">
-                 <h4 className="text-xl font-black uppercase tracking-tight text-slate-900">Need Help?</h4>
+                 <h4 className="text-xl font-black uppercase tracking-tight text-slate-900 dark:text-white">Need Help?</h4>
                  <p className="text-[11px] font-bold text-slate-400 uppercase tracking-widest max-w-sm leading-relaxed">Call our support team directly. We respond in less than 15 minutes.</p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-                <Button size="lg" variant="outline" className="px-12 h-14 rounded-xl border-slate-200 text-slate-900 font-black text-[11px] uppercase tracking-[0.3em] group-hover:bg-slate-900 group-hover:text-white transition-all duration-500 flex-1 sm:flex-none shadow-md" onClick={() => navigate("/contact")}>
+                <Button size="lg" variant="outline" className="px-12 h-14 rounded-xl border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-black text-[11px] uppercase tracking-[0.3em] group-hover:bg-slate-900 group-hover:text-white transition-all duration-500 flex-1 sm:flex-none shadow-md" onClick={() => navigate("/contact")}>
                   Contact Us
                 </Button>
-                <Button size="lg" variant="outline" className="px-12 h-14 rounded-xl border-slate-200 text-slate-900 font-black text-[11px] uppercase tracking-[0.3em] hover:bg-primary hover:text-white transition-all duration-500 flex-1 sm:flex-none shadow-md" onClick={() => window.open("https://maps.app.goo.gl/7x51yn7VHwHfpEpV8")}>
+                <Button size="lg" variant="outline" className="px-12 h-14 rounded-xl border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-black text-[11px] uppercase tracking-[0.3em] hover:bg-primary hover:text-white transition-all duration-500 flex-1 sm:flex-none shadow-md" onClick={() => window.open("https://maps.app.goo.gl/7x51yn7VHwHfpEpV8")}>
                   <MapPin className="h-4 w-4 mr-2" />
                   View Location
                 </Button>

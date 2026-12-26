@@ -19,19 +19,15 @@ const Layout = ({ children }: LayoutProps) => {
     <div className="min-h-screen relative pb-16 lg:pb-0">
       <MouseTracker />
       
-      {/* Seasonal Snowfall - only shows Nov 1 to Jan 5 */}
-      <Snowfall />
-      
-      {/* Background Image */}
-      <div
-        className="fixed inset-0 z-0"
-        style={{
-          backgroundImage: `url(${heroCar})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundAttachment: "fixed",
-        }}
-      >
+      {/* Background Image - GPU-friendly fixed layer without background-attachment: fixed repaint lag */}
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        <img
+          src={heroCar}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover object-center"
+        />
         <div className="absolute inset-0 bg-background/60"></div>
       </div>
 

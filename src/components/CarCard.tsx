@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MapPin, ChevronLeft, ChevronRight, MessageCircle, ArrowRight, Eye } from "lucide-react";
-import ParticleNetwork from "./ParticleNetwork";
+import { Heart, MapPin, ChevronLeft, ChevronRight, ArrowRight, Eye } from "lucide-react";
 
 interface Car {
   id: string;
@@ -25,24 +24,24 @@ interface Car {
   units_available?: number | null;
 }
 
-export const CarCard = ({ car, isWhitelisted, onToggleWishlist, onQuickView, onZoom }: {
-  car: Car,
-  isWhitelisted: boolean,
-  onToggleWishlist: (e: React.MouseEvent, id: string) => void,
-  onQuickView: (e: React.MouseEvent, car: Car) => void,
-  onZoom?: (images: string[], title: string) => void
+export const CarCard = memo(({ car, isWhitelisted, onToggleWishlist, onQuickView, onZoom }: {
+  car: Car;
+  isWhitelisted: boolean;
+  onToggleWishlist: (e: React.MouseEvent, id: string) => void;
+  onQuickView: (e: React.MouseEvent, car: Car) => void;
+  onZoom?: (images: string[], title: string) => void;
 }) => {
   const navigate = useNavigate();
   const [currentIdx, setCurrentIdx] = useState(0);
 
-  const getImages = (car: any): string[] => {
-    if (car.main_images) {
-      const parsed = typeof car.main_images === 'string' ? JSON.parse(car.main_images) : car.main_images;
+  const getImages = (item: any): string[] => {
+    if (item.main_images) {
+      const parsed = typeof item.main_images === "string" ? JSON.parse(item.main_images) : item.main_images;
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
-    if (car.images) {
-      const parsed = typeof car.images === 'string' ? JSON.parse(car.images) : car.images;
-      return Array.isArray(parsed) ? parsed : [parsed];
+    if (item.images) {
+      const parsed = typeof item.images === "string" ? JSON.parse(item.images) : item.images;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : ["/placeholder.svg"];
     }
     return ["/placeholder.svg"];
   };
@@ -62,170 +61,185 @@ export const CarCard = ({ car, isWhitelisted, onToggleWishlist, onQuickView, onZ
   const handleZoom = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (onZoom) onZoom(images, `${car.make} ${car.model}`);
+    if (onZoom) {
+      onZoom(images, `${car.make} ${car.model}`);
+    } else {
+      navigate(`/car/${car.id}`);
+    }
   };
 
-  const whatsappLink = `https://wa.me/254722827458?text=${encodeURIComponent(`Hello, I'm inquiring about the ${car.year} ${car.make} ${car.model} (Stock: ${car.stock_id || car.id.slice(0,8)}) seen on your platform.`)}`;
+  const whatsappLink = `https://wa.me/254722827458?text=${encodeURIComponent(
+    `Hello Justice Ultimate Automobiles, I'm interested in the ${car.year} ${car.make} ${car.model} (Price: KSh ${car.price?.toLocaleString()}). Is it still available, and what are the Lipa Mdogo Mdogo / financing options?`
+  )}`;
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col h-full group border border-slate-100 dark:border-slate-800">
+    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full group border border-slate-200 dark:border-slate-800">
       {/* Image Container */}
       <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-800" onClick={handleZoom}>
         <img
           src={images[currentIdx]}
-          alt={car.model}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 cursor-zoom-in"
+          alt={`${car.year} ${car.make} ${car.model}`}
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer"
         />
 
         {/* Top Badges */}
-        <div className="absolute top-3 left-3">
-          <Badge className="bg-white text-slate-900 border-none rounded-full px-4 py-1.5 font-black shadow-lg text-xs uppercase tracking-tight">
+        <div className="absolute top-3 left-3 flex items-center gap-2">
+          <Badge className="bg-white/95 text-slate-900 border-none rounded-full px-3 py-1 font-bold shadow text-xs">
             {car.year}
           </Badge>
+          {car.status === "sold" ? (
+            <Badge className="bg-red-600 text-white border-none rounded-full px-3 py-1 font-bold shadow text-[11px]">
+              Sold Out
+            </Badge>
+          ) : (
+            <Badge className="bg-emerald-600/95 text-white border-none rounded-full px-3 py-1 font-bold shadow text-[11px] flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-white" />
+              In Stock
+            </Badge>
+          )}
         </div>
 
-        <div className="absolute top-3 right-3 flex items-center gap-2">
-          {car.status === 'sold' ? (
-            <div className="bg-red-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-xl uppercase tracking-widest border border-white/10">
-               Sold Out
-            </div>
-          ) : (
-            <div className="bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-black px-3 py-1.5 rounded-full flex items-center gap-2 shadow-xl uppercase tracking-widest border border-white/10">
-              <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]" />
-              In Stock
-            </div>
-          )}
+        {/* Top Right Action Icons */}
+        <div className="absolute top-3 right-3 flex items-center gap-1.5">
           <button
             onClick={(e) => onToggleWishlist(e, car.id)}
-            className={`h-9 w-9 rounded-full flex items-center justify-center transition-all shadow-lg backdrop-blur-md ${isWhitelisted ? 'bg-brand-red text-white' : 'bg-white/20 text-white hover:bg-white hover:text-slate-900 border border-white/20'}`}
+            aria-label="Save to wishlist"
+            className={`h-8 w-8 rounded-full flex items-center justify-center transition-all shadow backdrop-blur-md ${
+              isWhitelisted
+                ? "bg-brand-red text-white"
+                : "bg-slate-950/60 text-white hover:bg-white hover:text-slate-900"
+            }`}
           >
-            <Heart className={`h-4.5 w-4.5 ${isWhitelisted ? 'fill-white' : ''}`} />
+            <Heart className={`h-4 w-4 ${isWhitelisted ? "fill-white" : ""}`} />
           </button>
           <button
             onClick={(e) => onQuickView(e, car)}
-            className="h-9 w-9 rounded-full bg-white/20 text-white hover:bg-white hover:text-slate-900 border border-white/20 flex items-center justify-center transition-all shadow-lg backdrop-blur-md group-hover:bg-white group-hover:text-slate-900"
+            aria-label="Quick view"
             title="Quick View"
+            className="h-8 w-8 rounded-full bg-slate-950/60 text-white hover:bg-white hover:text-slate-900 flex items-center justify-center transition-all shadow backdrop-blur-md"
           >
-            <Eye className="h-4.5 w-4.5" />
+            <Eye className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Bottom Overlays */}
-        <div className="absolute bottom-3 left-3">
-          <div className="bg-black/40 backdrop-blur-md text-white text-[10px] font-black px-3 py-1.5 rounded-lg flex items-center gap-2 uppercase tracking-[0.2em] border border-white/5">
-            <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-            {car.yard_location?.split(',')[0] || 'NAIROBI'}
+        {/* Bottom Location & Image Counter */}
+        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between pointer-events-none">
+          <div className="bg-slate-950/70 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1">
+            <MapPin className="h-3 w-3 text-emerald-400 shrink-0" />
+            <span className="truncate max-w-[120px]">{car.yard_location?.split(",")[0] || "Nairobi"}</span>
           </div>
+          {images.length > 1 && (
+            <div className="bg-slate-950/70 backdrop-blur-md text-white text-[11px] font-semibold px-2 py-0.5 rounded-md">
+              {currentIdx + 1}/{images.length}
+            </div>
+          )}
         </div>
 
-        <div className="absolute bottom-3 right-3">
-          <div className="bg-black/60 backdrop-blur-sm text-white text-[10px] font-black px-2.5 py-1 rounded-md border border-white/10">
-            {currentIdx + 1}/{images.length}
-          </div>
-        </div>
-
-        {/* Nav Arrows - Visible on hover */}
+        {/* Nav Arrows */}
         {images.length > 1 && (
           <>
             <button
               onClick={prevImg}
-              className="absolute left-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-white/20 hover:bg-white/40 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20"
+              aria-label="Previous image"
+              className="absolute left-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-slate-950/50 hover:bg-slate-950/80 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="h-4 w-4" />
             </button>
             <button
               onClick={nextImg}
-              className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-white/20 hover:bg-white/40 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20"
+              aria-label="Next image"
+              className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-slate-950/50 hover:bg-slate-950/80 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20"
             >
-              <ChevronRight className="h-5 w-5" />
+              <ChevronRight className="h-4 w-4" />
             </button>
           </>
         )}
       </div>
 
-      {/* Content */}
-      <div className="p-4 flex flex-col flex-1 relative overflow-hidden bg-slate-900 text-white">
-        <ParticleNetwork />
+      {/* Card Body */}
+      <div className="p-4 flex flex-col flex-1 space-y-3.5 text-slate-900 dark:text-slate-100">
+        {/* Thumbnails */}
+        {images.length > 1 && (
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+            {images.slice(0, 4).map((img, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setCurrentIdx(i)}
+                className={`h-9 w-12 rounded-md overflow-hidden border-2 transition-all shrink-0 ${
+                  currentIdx === i ? "border-brand-red" : "border-slate-200 dark:border-slate-700 opacity-75 hover:opacity-100"
+                }`}
+              >
+                <img src={img} loading="lazy" decoding="async" className="h-full w-full object-cover" alt="" />
+              </button>
+            ))}
+          </div>
+        )}
 
-        <div className="relative z-10 flex flex-col flex-1 space-y-3">
-          {/* Thumbnails */}
-          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-          {images.slice(0, 4).map((img, i) => (
-            <button
-              key={i}
-              onClick={() => setCurrentIdx(i)}
-              className={`h-10 w-12 rounded-lg overflow-hidden border-2 transition-all shrink-0 ${currentIdx === i ? 'border-emerald-500' : 'border-transparent'}`}
-            >
-              <img src={img} className="h-full w-full object-cover" alt="" />
-            </button>
-          ))}
-        </div>
-
-          <div className="space-y-1">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              Stock ID: {car.stock_id || car.id.slice(0, 8).toUpperCase()}
-            </p>
-            <div className="flex justify-between items-center gap-2">
-              <h3 className="font-black text-white uppercase leading-tight italic group-hover:text-emerald-400 transition-colors">
+        {/* Title & Price */}
+        <div className="space-y-1.5">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3
+                onClick={() => navigate(`/car/${car.id}`)}
+                className="text-base font-extrabold text-slate-900 dark:text-white leading-snug line-clamp-1 cursor-pointer group-hover:text-brand-red transition-colors"
+              >
                 {car.make} {car.model}
               </h3>
-              <div className="flex flex-col items-end gap-1">
-              <div className="bg-brand-red/5 px-2 py-1 rounded-lg border border-brand-red/10">
-                <p className="text-lg font-black text-brand-red whitespace-nowrap drop-shadow-sm leading-none">
-                  <span className="text-[9px] font-bold mr-0.5 opacity-70">KSh</span>{car.price?.toLocaleString()}
-                </p>
-              </div>
-              <span className="text-[8px] font-black text-emerald-600 uppercase tracking-tighter leading-none animate-pulse text-right">
-                Lipa Mdogo Mdogo ...Deposit Available
-              </span>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-base sm:text-lg font-extrabold text-brand-red leading-tight whitespace-nowrap">
+                KSh {car.price?.toLocaleString()}
+              </p>
+              <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                Lipa Mdogo Mdogo
+              </p>
             </div>
           </div>
         </div>
 
-          {/* Spec Chips */}
-          <div className="flex flex-wrap gap-2">
-            <div className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[9px] font-bold uppercase border border-slate-700">
-              {car.mileage || '0 KM'}
-            </div>
-            <div className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[9px] font-bold uppercase border border-slate-700">
-              {car.transmission?.slice(0, 4) || 'AUTO'}
-            </div>
-            <div className="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[9px] font-bold uppercase border border-slate-700">
-              {car.engine || 'N/A'}
-            </div>
-            <div className="bg-amber-900/40 text-amber-400 px-2 py-0.5 rounded text-[9px] font-bold uppercase border border-amber-900/50">
-              {car.fuel_type || 'PETROL'}
-            </div>
+        {/* Clean Spec Chips */}
+        <div className="grid grid-cols-2 gap-1.5 text-[11px] font-semibold">
+          <div className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-md truncate">
+            {car.mileage || "0 km"}
           </div>
+          <div className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-md truncate">
+            {car.transmission || "Automatic"}
+          </div>
+          <div className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-md truncate">
+            {car.engine || "N/A"}
+          </div>
+          <div className="bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50 px-2.5 py-1 rounded-md truncate">
+            {car.fuel_type || "Petrol"}
+          </div>
+        </div>
 
-          {/* Action Buttons - Always Visible */}
-          <div className="pt-2 space-y-2 mt-auto">
-            <Button
-              className="w-full bg-[#25D366] hover:bg-[#20ba54] text-white font-bold rounded-lg h-12 shadow-md transition-all flex items-center justify-center gap-2.5 border-none"
-              asChild
-            >
-              <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5 fill-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.375-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.87 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.438 9.886-9.886 9.886m11.415-15.813A11.923 11.923 0 0012.046 2.5a12.05 12.05 0 00-12.04 12.05c0 2.096.547 4.142 1.588 5.945L.057 24l4.3-.113a11.961 11.961 0 005.692 1.448h.005c6.647 0 12.054-5.406 12.057-12.056 0-3.22-1.258-6.248-3.543-8.529"/>
-                </svg>
-                Inquire Price
-              </a>
-            </Button>
-            <Button
-              variant="default"
-              className="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg h-12 transition-all flex items-center justify-center gap-2"
-              onClick={() => navigate(`/car/${car.id}`)}
-            >
-              View Details
-              <ArrowRight className="h-5 w-5" />
-            </Button>
-          </div>
+        {/* Action Buttons */}
+        <div className="pt-1 grid grid-cols-2 gap-2 mt-auto">
+          <Button
+            className="w-full bg-[#25D366] hover:bg-[#20ba54] text-white font-bold rounded-xl h-10 text-xs shadow-sm flex items-center justify-center gap-1.5 border-none px-2"
+            asChild
+          >
+            <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+              <img
+                src="/images/wicon.jfif"
+                alt="WhatsApp"
+                className="h-4 w-4 rounded-full object-cover shrink-0"
+              />
+              <span>Inquire Price</span>
+            </a>
+          </Button>
+          <Button
+            className="w-full bg-slate-900 dark:bg-brand-red hover:bg-brand-red dark:hover:bg-brand-red/90 text-white font-bold rounded-xl h-10 text-xs transition-colors flex items-center justify-center gap-1 px-2"
+            onClick={() => navigate(`/car/${car.id}`)}
+          >
+            <span>View Details</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+          </Button>
         </div>
       </div>
     </div>
   );
-};
+});

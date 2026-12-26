@@ -30,7 +30,7 @@ const BookAppointment = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans antialiased text-slate-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans antialiased text-slate-900 dark:text-slate-100">
       <Header />
       <main className="pt-20">
         <section className="bg-slate-900 text-white py-24 relative overflow-hidden text-center">
@@ -50,7 +50,7 @@ const BookAppointment = () => {
             <div className="max-w-4xl mx-auto grid md:grid-cols-5 gap-12 items-start">
               {/* Form Section */}
               <div className="md:col-span-3">
-                <Card className="border-slate-200 shadow-2xl rounded-2xl overflow-hidden">
+                <Card className="border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl overflow-hidden">
                   <CardHeader className="bg-slate-900 text-white p-8">
                     <CardTitle className="text-xl font-black uppercase tracking-widest">Appointment Registry</CardTitle>
                   </CardHeader>
@@ -61,14 +61,14 @@ const BookAppointment = () => {
                           <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Full Name</Label>
                           <div className="relative">
                             <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                            <Input placeholder="JOHN DOE" className="pl-10 h-12 bg-slate-50 border-slate-200" required />
+                            <Input placeholder="JOHN DOE" className="pl-10 h-12 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" required />
                           </div>
                         </div>
                         <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Phone Number</Label>
                           <div className="relative">
                             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                            <Input placeholder="07XX XXX XXX" className="pl-10 h-12 bg-slate-50 border-slate-200" required />
+                            <Input placeholder="07XX XXX XXX" className="pl-10 h-12 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" required />
                           </div>
                         </div>
                       </div>
@@ -76,7 +76,7 @@ const BookAppointment = () => {
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Consultation Type</Label>
                         <Select required>
-                          <SelectTrigger className="h-12 bg-slate-50 border-slate-200 font-bold text-[10px] uppercase">
+                          <SelectTrigger className="h-12 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 font-bold text-[10px] uppercase">
                             <SelectValue placeholder="SELECT SERVICE SECTOR" />
                           </SelectTrigger>
                           <SelectContent>
@@ -93,14 +93,14 @@ const BookAppointment = () => {
                           <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Preferred Date</Label>
                           <div className="relative">
                             <CalendarIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                            <Input type="date" className="pl-10 h-12 bg-slate-50 border-slate-200" required />
+                            <Input type="date" className="pl-10 h-12 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" required />
                           </div>
                         </div>
                         <div className="space-y-2">
                           <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Preferred Time</Label>
                           <div className="relative">
                             <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                            <Input type="time" className="pl-10 h-12 bg-slate-50 border-slate-200" required />
+                            <Input type="time" className="pl-10 h-12 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700" required />
                           </div>
                         </div>
                       </div>

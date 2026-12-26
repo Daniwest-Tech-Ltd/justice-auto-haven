@@ -11,6 +11,7 @@ import christmasHat from "@/assets/christmas-hat.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { LogoutConfirmModal } from "./LogoutConfirmModal";
+import { applyTheme } from "@/lib/theme";
 import { BusinessHours } from "./BusinessHours";
 import { ChristmasHat } from "./SeasonalEffects";
 import ParticleNetwork from "./ParticleNetwork";
@@ -48,6 +49,9 @@ const Header = () => {
   const [messageCount, setMessageCount] = useState(0);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [darkMode, setDarkMode] = useState(() => {
+    const savedTheme = localStorage.getItem("theme");
+    if (savedTheme === "light") return false;
+    if (savedTheme === "dark") return true;
     const saved = localStorage.getItem("darkMode");
     return saved !== null ? JSON.parse(saved) : true;
   });
@@ -57,12 +61,10 @@ const Header = () => {
   
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+    const nextTheme = darkMode ? "dark" : "light";
+    applyTheme(nextTheme);
     localStorage.setItem("darkMode", JSON.stringify(darkMode));
+    localStorage.setItem("theme", nextTheme);
   }, [darkMode]);
 
   useEffect(() => {
@@ -193,7 +195,7 @@ const Header = () => {
   return (
     <TooltipProvider>
     <>
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xl backdrop-blur-md overflow-hidden pointer-events-none">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-800 shadow-xl backdrop-blur-md overflow-hidden pointer-events-none">
       {/* Network Effect */}
       <div className="absolute inset-0 z-0 opacity-60 dark:opacity-100 pointer-events-auto">
         <ParticleNetwork />
@@ -223,8 +225,8 @@ const Header = () => {
               to="/"
               className={`relative px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${
                 location.pathname === "/"
-                  ? "text-white bg-slate-900 shadow-lg"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                  ? "text-white bg-slate-900 dark:bg-brand-red shadow-lg"
+                  : "text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
               }`}
             >
               Home
@@ -235,7 +237,7 @@ const Header = () => {
               className={`relative px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2 ${
                 location.pathname === "/catalogue"
                   ? "text-white bg-brand-red shadow-lg"
-                  : "text-slate-600 dark:text-slate-400 hover:text-brand-red hover:bg-slate-100 dark:hover:bg-slate-800"
+                  : "text-slate-700 dark:text-slate-200 hover:text-brand-red hover:bg-slate-100 dark:hover:bg-slate-800"
               }`}
             >
               <Car className={`h-3.5 w-3.5 ${location.pathname === "/catalogue" ? "text-white" : "text-brand-red"} animate-car-move`} />
@@ -249,8 +251,8 @@ const Header = () => {
                   variant="ghost"
                   className={`px-4 py-2 h-auto rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 gap-2 ${
                     serviceLinks.some(link => location.pathname === link.to)
-                      ? "text-white bg-slate-900 dark:bg-slate-800"
-                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                      ? "text-white bg-slate-900 dark:bg-brand-red"
+                      : "text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                 >
                   Solutions
@@ -284,7 +286,7 @@ const Header = () => {
                       className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
                         location.pathname === link.to
                           ? "bg-slate-100 dark:bg-slate-800 text-brand-red"
-                          : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:translate-x-1"
+                          : "text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:translate-x-1"
                       }`}
                     >
                       <link.icon className="h-4 w-4 text-brand-red" />
@@ -300,8 +302,8 @@ const Header = () => {
               to="/contact"
               className={`relative px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all duration-300 ${
                 location.pathname === "/contact"
-                  ? "text-white bg-slate-900 shadow-lg"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                  ? "text-white bg-slate-900 dark:bg-brand-red shadow-lg"
+                  : "text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
               }`}
             >
               Contact
@@ -564,8 +566,8 @@ const Header = () => {
                 onClick={() => setMobileMenuOpen(false)}
                 className={`relative block px-4 py-4 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${
                   location.pathname === link.to
-                    ? "text-white bg-slate-900 shadow-lg"
-                    : "text-slate-600 border border-slate-100 hover:bg-slate-50"
+                    ? "text-white bg-slate-900 dark:bg-brand-red shadow-lg"
+                    : "text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
                 <span className="relative z-10">{link.label}</span>
@@ -584,7 +586,7 @@ const Header = () => {
                       className={`flex items-center gap-3 px-4 py-4 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all ${
                         location.pathname === link.to
                           ? "text-white bg-brand-red shadow-lg"
-                          : "text-slate-600 border border-slate-100"
+                          : "text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
                       }`}
                     >
                       <link.icon className="h-4 w-4" />

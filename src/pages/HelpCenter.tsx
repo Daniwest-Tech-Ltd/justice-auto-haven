@@ -51,7 +51,7 @@ const HelpCenter = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans antialiased text-slate-900">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans antialiased text-slate-900 dark:text-slate-100">
       <Header />
       <main className="pt-20">
         {/* Help Center Hero */}
@@ -81,9 +81,9 @@ const HelpCenter = () => {
                 { icon: ShieldAlert, label: "Safety" },
                 { icon: RotateCcw, label: "Returns" }
               ].map((topic, i) => (
-                <Card key={i} className="bg-white border-slate-200 hover:border-brand-red/30 cursor-pointer group transition-all rounded-2xl shadow-md hover:shadow-xl">
+                <Card key={i} className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-brand-red/30 cursor-pointer group transition-all rounded-2xl shadow-md hover:shadow-xl">
                   <CardContent className="p-8 flex flex-col items-center gap-4 text-center">
-                    <topic.icon className="h-10 w-10 text-slate-900 group-hover:text-brand-red transition-colors" />
+                    <topic.icon className="h-10 w-10 text-slate-900 dark:text-white group-hover:text-brand-red transition-colors" />
                     <p className="text-[10px] font-black uppercase tracking-[0.2em]">{topic.label}</p>
                   </CardContent>
                 </Card>
@@ -93,31 +93,31 @@ const HelpCenter = () => {
         </section>
 
         {/* FAQ Accordion */}
-        <section className="py-24 bg-white border-y border-slate-100">
+        <section className="py-24 bg-white dark:bg-slate-900/60 border-y border-slate-100 dark:border-slate-800">
           <div className="container mx-auto px-4 max-w-4xl">
             <div className="text-center mb-16 space-y-4">
               <HelpCircle className="h-12 w-12 text-brand-red mx-auto" />
-              <h2 className="text-3xl font-black uppercase tracking-tighter italic text-slate-900">Frequently Asked Questions</h2>
+              <h2 className="text-3xl font-black uppercase tracking-tighter italic text-slate-900 dark:text-white">Frequently Asked Questions</h2>
               <div className="h-1.5 w-20 bg-brand-red mx-auto rounded-full" />
             </div>
 
             <div className="space-y-12">
               {faqs.map((group, i) => (
                 <div key={i} className="space-y-6">
-                  <h3 className="text-[11px] font-black uppercase tracking-[0.4em] text-brand-red border-b border-slate-100 pb-4">{group.category}</h3>
+                  <h3 className="text-[11px] font-black uppercase tracking-[0.4em] text-brand-red border-b border-slate-100 dark:border-slate-800 pb-4">{group.category}</h3>
                   <div className="space-y-4">
                     {group.questions.map((faq, j) => (
-                      <div key={j} className="border border-slate-100 rounded-xl overflow-hidden">
+                      <div key={j} className="border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
                         <button
-                          className="w-full flex items-center justify-between p-6 text-left hover:bg-slate-50 transition-colors"
+                          className="w-full flex items-center justify-between p-6 text-left hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                           onClick={() => toggleFaq(faq.q)}
                         >
-                          <span className="text-[12px] font-bold uppercase tracking-wider text-slate-900">{faq.q}</span>
+                          <span className="text-[12px] font-bold uppercase tracking-wider text-slate-900 dark:text-white">{faq.q}</span>
                           {activeFaq === faq.q ? <Minus className="h-4 w-4 text-brand-red" /> : <Plus className="h-4 w-4 text-slate-400" />}
                         </button>
                         {activeFaq === faq.q && (
-                          <div className="p-6 pt-0 bg-slate-50 animate-in fade-in slide-in-from-top-2 duration-300">
-                            <p className="text-[11px] text-slate-500 font-bold uppercase leading-relaxed tracking-wide">{faq.a}</p>
+                          <div className="p-6 pt-0 bg-slate-50 dark:bg-slate-800/80 animate-in fade-in slide-in-from-top-2 duration-300">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-300 font-bold uppercase leading-relaxed tracking-wide">{faq.a}</p>
                           </div>
                         )}
                       </div>

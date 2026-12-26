@@ -1,115 +1,108 @@
 import { useEffect, useState } from "react";
-import loadingGif from "@/assets/loading-animation.gif";
+import { ShieldCheck, Truck, CreditCard, Phone, Mail, MapPin } from "lucide-react";
+import logo from "@/assets/logo.png";
 
 const LoadingScreen = () => {
-  const [greeting, setGreeting] = useState("Preparing your experience...");
+  const [statusIndex, setStatusIndex] = useState(0);
+  const messages = [
+    "Loading verified vehicles...",
+    "Checking latest financing & Lipa Mdogo Mdogo deals...",
+    "Preparing your showroom experience...",
+  ];
 
   useEffect(() => {
-    const greetings = [
-      "Syncing inventory...",
-      "Verifying authenticity...",
-      "Optimizing terminal...",
-      "Welcome to Ultimate.",
-      "Securing access..."
-    ];
-    let i = 0;
     const interval = setInterval(() => {
-      i = (i + 1) % greetings.length;
-      setGreeting(greetings[i]);
-    }, 1800);
+      setStatusIndex((prev) => (prev + 1) % messages.length);
+    }, 1500);
     return () => clearInterval(interval);
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black overflow-hidden select-none">
-       {/* High-End Technical Background */}
-       <div className="absolute inset-0 opacity-[0.05] pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]" />
-       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(239,68,68,0.1),transparent_70%)]" />
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950 text-white p-4 select-none overflow-y-auto">
+      <div className="w-full max-w-lg bg-slate-900/95 border border-white/10 rounded-3xl p-6 sm:p-10 shadow-2xl text-center space-y-6">
+        {/* Brand Header */}
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-white/5 border border-white/10 p-2.5 flex items-center justify-center shadow-lg">
+            <img src={logo} alt="Justice Ultimate Automobiles" className="h-full w-full object-contain" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              Justice Ultimate <span className="text-brand-red">Automobiles</span>
+            </h1>
+            <p className="text-xs sm:text-sm font-medium text-slate-300">
+              Kenya&apos;s Trusted Car Importer, Dealer &amp; Financing Partner
+            </p>
+          </div>
+        </div>
 
-       <div className="relative w-full max-w-[280px] sm:max-w-md mx-auto p-4 text-center animate-in fade-in duration-500">
-         <div className="relative z-10 space-y-6 sm:space-y-10">
-            {/* Visual Centerpiece */}
-            <div className="flex flex-col items-center gap-4 sm:gap-6">
-               <div className="relative group">
-                  <div className="absolute -inset-8 sm:-inset-12 bg-brand-red/15 rounded-full blur-[30px] sm:blur-[60px] animate-pulse" />
-                  <div className="relative h-24 w-24 sm:h-40 sm:w-40 flex items-center justify-center">
-                    {/* Pulsing Outer Ring */}
-                    <div className="absolute inset-0 border-[1px] border-brand-red/20 rounded-full animate-ping-slow" />
+        {/* Trust & Marketing Highlights */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left">
+          <div className="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center gap-2.5">
+            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+            <span className="text-xs font-semibold text-slate-200">150-Point Inspected</span>
+          </div>
+          <div className="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center gap-2.5">
+            <CreditCard className="h-4 w-4 text-brand-red shrink-0" />
+            <span className="text-xs font-semibold text-slate-200">Up to 90% Financing</span>
+          </div>
+          <div className="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center gap-2.5">
+            <Truck className="h-4 w-4 text-amber-400 shrink-0" />
+            <span className="text-xs font-semibold text-slate-200">7-Day Delivery</span>
+          </div>
+        </div>
 
-                    <img
-                      src={loadingGif}
-                      alt="ULTIMATE"
-                      className="h-16 w-16 sm:h-28 sm:w-28 object-contain relative z-10 drop-shadow-[0_0_15px_rgba(239,68,68,0.4)]"
-                    />
+        {/* Clean Progress Bar */}
+        <div className="space-y-2.5 max-w-xs mx-auto">
+          <div className="relative h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+            <div className="absolute inset-y-0 left-0 bg-brand-red animate-loading-bar w-1/2 rounded-full" />
+          </div>
+          <p className="text-xs font-medium text-slate-300">{messages[statusIndex]}</p>
+        </div>
 
-                    {/* Technical Scanning Lines */}
-                    <div className="absolute inset-0 border-t border-brand-red/30 rounded-full animate-spin duration-[4000ms]" />
-                    <div className="absolute inset-2 sm:inset-3 border-b border-brand-red/15 rounded-full animate-spin-reverse duration-[3000ms]" />
-                  </div>
-               </div>
+        {/* Clear Contact Details */}
+        <div className="pt-4 border-t border-white/10 space-y-2 text-xs text-slate-300">
+          <p className="font-bold text-white">Need immediate assistance? Contact us anytime:</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+            <a href="tel:+254722827458" className="inline-flex items-center gap-1.5 hover:text-white">
+              <Phone className="h-3.5 w-3.5 text-brand-red" />
+              +254 722 827 458
+            </a>
+            <a href="tel:+254751555544" className="inline-flex items-center gap-1.5 hover:text-white">
+              <Phone className="h-3.5 w-3.5 text-brand-red" />
+              +254 751 555 544
+            </a>
+            <a
+              href="https://wa.me/254701460110"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 hover:text-white"
+            >
+              <img src="/images/wicon.jfif" alt="WhatsApp" className="h-4 w-4 rounded-full object-cover" />
+              WhatsApp
+            </a>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-slate-400">
+            <span className="inline-flex items-center gap-1">
+              <Mail className="h-3.5 w-3.5 text-brand-red" />
+              info@justiceultimateautomobiles.com
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+              Mpesi Lane 11, Westlands, Nairobi
+            </span>
+          </div>
+        </div>
+      </div>
 
-               {/* Brand Identity */}
-               <div className="flex flex-col items-center gap-2 sm:gap-3">
-                  <div className="flex items-center gap-2 sm:gap-4">
-                     <div className="h-[1px] w-6 sm:w-10 bg-brand-red/40 rounded-full" />
-                     <h1 className="text-3xl sm:text-5xl font-black tracking-tighter text-white uppercase italic">
-                        ULTIMATE
-                     </h1>
-                     <div className="h-[1px] w-6 sm:w-10 bg-brand-red/40 rounded-full" />
-                  </div>
-                  <div className="px-3 py-0.5 bg-white/5 backdrop-blur-sm border border-white/10 rounded-full">
-                    <p className="text-[7px] sm:text-[9px] font-black tracking-[0.4em] sm:tracking-[0.6em] uppercase text-brand-red animate-pulse">Intelligence Terminal</p>
-                  </div>
-               </div>
-            </div>
-
-            {/* Status Feedback */}
-            <div className="space-y-4 sm:space-y-6 max-w-[180px] sm:max-w-[240px] mx-auto">
-               <div className="relative h-0.5 sm:h-1 w-full bg-white/10 rounded-full overflow-hidden">
-                  <div className="absolute inset-y-0 left-0 bg-brand-red animate-loading-bar w-1/3 rounded-full shadow-[0_0_10px_#ef4444]" />
-               </div>
-
-               <div className="flex flex-col items-center gap-1 sm:gap-2">
-                  <p className="text-[8px] sm:text-[10px] font-bold text-white/60 uppercase tracking-widest h-3">
-                    {greeting}
-                  </p>
-                  <p className="text-[6px] sm:text-[7px] font-black text-white/20 uppercase tracking-[0.3em]">Justice Ultimate Automobiles</p>
-               </div>
-            </div>
-
-            {/* Friendly Marketing Note */}
-            <div className="pt-2 sm:pt-4">
-               <p className="text-[8px] sm:text-[10px] font-bold text-brand-red/50 italic tracking-wider uppercase">
-                 Luxury. Precision. Performance.
-               </p>
-            </div>
-         </div>
-       </div>
-
-       <style>{`
-          @keyframes loading-bar {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(300%); }
-          }
-          .animate-loading-bar {
-            animation: loading-bar 1.5s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-          }
-          @keyframes spin-reverse {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(-360deg); }
-          }
-          .animate-spin-reverse {
-            animation: spin-reverse 2.5s linear infinite;
-          }
-          @keyframes ping-slow {
-            0% { transform: scale(0.95); opacity: 0.6; }
-            50% { transform: scale(1.05); opacity: 0.2; }
-            100% { transform: scale(0.95); opacity: 0.6; }
-          }
-          .animate-ping-slow {
-            animation: ping-slow 3s ease-in-out infinite;
-          }
-       `}</style>
+      <style>{`
+        @keyframes loading-bar {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(200%); }
+        }
+        .animate-loading-bar {
+          animation: loading-bar 1.3s ease-in-out infinite;
+        }
+      `}</style>
     </div>
   );
 };
