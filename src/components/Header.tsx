@@ -251,7 +251,7 @@ const Header = () => {
   return (
     <TooltipProvider>
     <>
-    <header className="fixed top-0 left-0 right-0 z-50 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-800 shadow-xl backdrop-blur-md overflow-hidden pointer-events-none">
+    <header ref={headerSearchRef} className="fixed top-0 left-0 right-0 z-[100] bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-800 shadow-xl backdrop-blur-md overflow-visible pointer-events-none">
       {/* Network Effect */}
       <div className="absolute inset-0 z-0 opacity-60 dark:opacity-100 pointer-events-auto">
         <ParticleNetwork />
@@ -367,7 +367,7 @@ const Header = () => {
           </nav>
 
           {/* Compact Global Car Search Bar */}
-          <div ref={headerSearchRef} className="relative hidden md:block w-48 xl:w-64 mx-2">
+          <div className="relative hidden md:block w-48 xl:w-64 mx-2">
             <form onSubmit={handleHeaderSearchSubmit} className="relative flex items-center">
               <Search className="absolute left-2.5 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
               <Input
@@ -421,7 +421,7 @@ const Header = () => {
                 ) : (
                   <div className="p-3 flex items-center justify-between gap-2">
                     <span className="text-[11px] text-slate-600 dark:text-slate-300">
-                      Not found? Ask us on WhatsApp
+                      Can&apos;t find the car you&apos;re looking for? Ask us on WhatsApp.
                     </span>
                     <a
                       href={`https://wa.me/254701460110?text=${encodeURIComponent(
@@ -665,6 +665,80 @@ const Header = () => {
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </Button>
           </div>
+        </div>
+
+        {/* Mobile Top App Bar Search Row */}
+        <div className="relative md:hidden pb-3">
+          <form onSubmit={handleHeaderSearchSubmit} className="relative flex items-center">
+            <Search className="absolute left-3 h-4 w-4 text-slate-400 pointer-events-none" />
+            <Input
+              type="search"
+              value={headerSearch}
+              onChange={(e) => {
+                setHeaderSearch(e.target.value);
+                setShowHeaderDropdown(e.target.value.trim().length > 0);
+              }}
+              onFocus={() => headerSearch.trim().length > 0 && setShowHeaderDropdown(true)}
+              placeholder="Search car make or model..."
+              className="h-10 w-full pl-9 pr-3 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
+            />
+          </form>
+
+          {showHeaderDropdown && headerSearch.trim().length > 0 && (
+            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl z-[110] overflow-hidden">
+              {searchingHeader ? (
+                <div className="p-3 text-xs text-slate-500 dark:text-slate-400 text-center">Searching...</div>
+              ) : headerResults.length > 0 ? (
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {headerResults.map((car) => (
+                    <button
+                      key={car.id}
+                      type="button"
+                      onClick={() => {
+                        setShowHeaderDropdown(false);
+                        navigate(`/car/${car.id}`);
+                      }}
+                      className="w-full px-3 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                    >
+                      <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        {car.year} {car.make} {car.model}
+                      </span>
+                      <span className="text-xs font-bold text-brand-red shrink-0">
+                        KSh {Number(car.price || 0).toLocaleString()}
+                      </span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowHeaderDropdown(false);
+                      navigate(`/catalogue?search=${encodeURIComponent(headerSearch.trim())}`);
+                    }}
+                    className="w-full px-3 py-3 text-sm font-bold text-brand-red hover:bg-slate-50 dark:hover:bg-slate-800 text-center"
+                  >
+                    View all results in Catalogue →
+                  </button>
+                </div>
+              ) : (
+                <div className="p-3 flex items-center justify-between gap-3">
+                  <span className="text-sm text-slate-600 dark:text-slate-300">
+                    Can&apos;t find the car you&apos;re looking for? Ask us on WhatsApp.
+                  </span>
+                  <a
+                    href={`https://wa.me/254701460110?text=${encodeURIComponent(
+                      `Hello Justice Ultimate Automobiles, I am looking for: ${headerSearch.trim()}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Ask about a car on WhatsApp"
+                    className="inline-flex items-center justify-center h-8 w-8 rounded-full overflow-hidden hover:scale-110 transition-transform shrink-0"
+                  >
+                    <img src="/images/wicon.jfif" alt="WhatsApp" className="h-7 w-7 object-cover rounded-full" />
+                  </a>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
       </div>
