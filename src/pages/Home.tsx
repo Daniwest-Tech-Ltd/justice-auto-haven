@@ -519,9 +519,6 @@ const Home = () => {
                 <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.18em] text-white/75">
                   Featured right now
                 </p>
-                <span className="text-[10px] sm:text-xs font-semibold text-white/60">
-                  Live rotation · every 30 min
-                </span>
               </div>
               <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
                 {topFourTrendingCars.map((car: any) => (
