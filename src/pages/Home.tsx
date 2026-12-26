@@ -131,6 +131,97 @@ const CUSTOMER_WITNESSES = [
   },
 ];
 
+const AdvertCarTile = ({ car, onSelect }: { car: any; onSelect: () => void }) => {
+  const allImages: string[] = Array.from(
+    new Set(
+      [car.image_url, ...(Array.isArray(car.images) ? car.images : [])].filter(
+        (src): src is string => typeof src === "string" && src.trim().length > 0
+      )
+    )
+  );
+  const images = allImages.length > 0 ? allImages : ["/placeholder.svg"];
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    if (!isHovered || images.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % images.length);
+    }, 1800);
+    return () => clearInterval(timer);
+  }, [isHovered, images.length]);
+
+  const handleMouseEnter = () => {
+    setIsHovered(true);
+    if (images.length > 1) {
+      setActiveIndex(1);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    setActiveIndex(0);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      className="group w-full flex items-center gap-3 p-2.5 sm:p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand-red/70 shadow-sm hover:shadow-xl transition-all duration-300 text-left overflow-hidden"
+    >
+      <div className="relative h-20 w-28 sm:h-20 sm:w-28 md:h-22 md:w-32 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+        {images.map((src, idx) => (
+          <img
+            key={`${car.id}-img-${idx}`}
+            src={src}
+            alt={`${car.make} ${car.model}`}
+            loading="lazy"
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+              idx === activeIndex ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ))}
+        {images.length > 1 && (
+          <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-black/50 backdrop-blur-sm px-1.5 py-0.5 rounded-full">
+            {images.slice(0, 5).map((_, idx) => (
+              <span
+                key={idx}
+                className={`h-1 rounded-full transition-all duration-300 ${
+                  idx === activeIndex % Math.min(images.length, 5)
+                    ? "w-2.5 bg-white"
+                    : "w-1 bg-white/50"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brand-red/10 text-brand-red">
+            Hot Deal
+          </span>
+          <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 truncate">
+            {car.year}
+          </span>
+        </div>
+        <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-brand-red transition-colors">
+          {car.make} {car.model}
+        </p>
+        <p className="text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400 truncate">
+          KSh {Number(car.price || 0).toLocaleString()}
+        </p>
+        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+          From KSh 20,000/mo • View →
+        </p>
+      </div>
+    </button>
+  );
+};
+
 const Home = () => {
   const sale = getCurrentSale();
   const [searchQuery, setSearchQuery] = useState("");
@@ -142,6 +233,44 @@ const Home = () => {
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [selectedCar, setSelectedCar] = useState<any>(null);
   const [wishlist, setWishlist] = useState<string[]>([]);
+  const [trendSlot, setTrendSlot] = useState(() => Math.floor(Date.now() / (30 * 60 * 1000)));
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const nextSlot = Math.floor(Date.now() / (30 * 60 * 1000));
+      setTrendSlot((prev) => (prev !== nextSlot ? nextSlot : prev));
+    }, 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const { data: trendingPool = [] } = useQuery({
+    queryKey: ["home-trending-pool"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("cars")
+        .select("id, make, model, year, price, image_url, images, body_type, is_featured, views_count")
+        .eq("status", "available")
+        .order("views_count", { ascending: false, nullsFirst: false })
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(40);
+      return data || [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const topFourTrendingCars = (() => {
+    if (trendingPool.length <= 4) return trendingPool;
+    const pool = [...trendingPool];
+    // Deterministic shuffle per 30-minute slot so 4 market-trend cars rotate silently
+    let seed = trendSlot + 1337;
+    for (let i = pool.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const j = seed % (i + 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 4);
+  })();
 
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -319,6 +448,23 @@ const Home = () => {
         })}
       </script>
 
+      {/* Just Below Header: 4 Horizontal Market-Trend Advert Car Tiles */}
+      {topFourTrendingCars.length > 0 && (
+        <section className="w-full bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 py-3 sm:py-4 relative z-30">
+          <div className="container mx-auto px-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {topFourTrendingCars.map((car: any) => (
+                <AdvertCarTile
+                  key={car.id}
+                  car={car}
+                  onSelect={() => navigate(`/car/${car.id}`)}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Top Countrywide & Gift Delivery Banner */}
       <div className="bg-slate-950 text-white py-2.5 overflow-hidden border-b border-white/10 relative z-30">
         <div className="flex whitespace-nowrap animate-marquee-professional">
@@ -365,8 +511,8 @@ const Home = () => {
         }
       `}</style>
 
-      {/* 1. HERO SECTION (Clean, Clear in 3 Seconds) */}
-      <section className="relative w-full min-h-[520px] md:min-h-[620px] bg-slate-950 overflow-hidden flex items-center">
+      {/* 1. HERO SECTION (Clean, Opaque Horizontal Card + 4 Market-Trend Cars) */}
+      <section className="relative w-full bg-slate-950 overflow-hidden">
         <div className="absolute inset-0 z-0">
           <img
             src="/home im.png"
@@ -374,53 +520,58 @@ const Home = () => {
             decoding="async"
             className="w-full h-full object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/70 via-slate-950/35 to-transparent z-10" />
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/45 to-slate-950/75 z-10" />
         </div>
 
-        <div className="container mx-auto px-4 py-12 sm:py-16 md:py-20 relative z-20">
-          <div className="max-w-2xl bg-slate-950/80 backdrop-blur-md border border-white/15 rounded-2xl p-5 sm:p-8 shadow-2xl space-y-5 animate-in slide-in-from-bottom-8 fade-in duration-700">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-brand-red hover:bg-brand-red text-white px-3.5 py-1.5 text-xs font-bold rounded-full border-none shadow-lg flex items-center gap-1.5">
-                <Truck className="h-3.5 w-3.5 shrink-0" />
-                Countrywide Delivery • All 47 Counties
-              </Badge>
-              <Badge className="bg-slate-900/95 text-amber-200 px-3.5 py-1.5 text-xs font-semibold rounded-full border border-amber-400/40 flex items-center gap-1.5">
-                <Gift className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                Surprise a Loved One From Anywhere
-              </Badge>
-            </div>
+        <div className="container mx-auto px-4 py-10 sm:py-14 relative z-20">
+          {/* Horizontal Opaque Clear Hero Tile */}
+          <div className="w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-2xl animate-in slide-in-from-bottom-6 fade-in duration-700">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div className="space-y-3.5 max-w-3xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-brand-red hover:bg-brand-red text-white px-3.5 py-1 text-xs font-bold rounded-full border-none shadow flex items-center gap-1.5">
+                    <Truck className="h-3.5 w-3.5 shrink-0" />
+                    Countrywide Delivery • All 47 Counties
+                  </Badge>
+                  <Badge className="bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 px-3.5 py-1 text-xs font-semibold rounded-full border border-amber-300 dark:border-amber-500/40 flex items-center gap-1.5">
+                    <Gift className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                    Surprise a Loved One From Anywhere
+                  </Badge>
+                </div>
 
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
-              Buy Your Car From Home —{" "}
-              <span className="text-brand-red">We Deliver Nationwide.</span>
-            </h1>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+                  Buy Your Car From Home —{" "}
+                  <span className="text-brand-red">We Deliver Nationwide.</span>
+                </h1>
 
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-              We sell <strong className="text-white">imported &amp; locally used cars from KSh 500,000</strong>, offer{" "}
-              <strong className="text-white">rentals &amp; trade-ins</strong>, and provide{" "}
-              <strong className="text-white">up to 90% financing</strong> (employed) &amp;{" "}
-              <strong className="text-white">80%</strong> (business owners)—with deposits from{" "}
-              <strong className="text-white">KSh 100,000</strong> and installments from{" "}
-              <strong className="text-white">KSh 20,000/month</strong>. Surprise a loved one even from outside Kenya!
-            </p>
+                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                  We sell <strong className="text-slate-900 dark:text-white">imported &amp; locally used cars from KSh 500,000</strong>, offer{" "}
+                  <strong className="text-slate-900 dark:text-white">rentals &amp; trade-ins</strong>, and provide{" "}
+                  <strong className="text-slate-900 dark:text-white">up to 90% financing</strong> (employed) &amp;{" "}
+                  <strong className="text-slate-900 dark:text-white">80%</strong> (business owners)—with deposits from{" "}
+                  <strong className="text-slate-900 dark:text-white">KSh 100,000</strong> and installments from{" "}
+                  <strong className="text-slate-900 dark:text-white">KSh 20,000/month</strong>. Surprise a loved one even from outside Kenya!
+                </p>
+              </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-              <Button
-                size="lg"
-                className="rounded-xl px-7 h-12 sm:h-14 bg-brand-red hover:bg-brand-red/90 text-white font-bold text-sm tracking-wide transition-all shadow-xl border-none active:scale-95 flex items-center justify-center gap-2"
-                onClick={() => navigate("/catalogue")}
-              >
-                Browse Cars
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="rounded-xl px-7 h-12 sm:h-14 border-white/40 bg-white/10 hover:bg-white hover:text-slate-900 text-white font-bold text-sm tracking-wide transition-all shadow-lg active:scale-95"
-                onClick={() => navigate("/asset-finance")}
-              >
-                Apply for 90% Financing
-              </Button>
+              <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-stretch gap-3 shrink-0 lg:min-w-[230px]">
+                <Button
+                  size="lg"
+                  className="rounded-xl px-7 h-12 bg-brand-red hover:bg-brand-red/90 text-white font-bold text-sm tracking-wide transition-all shadow-lg border-none active:scale-95 flex items-center justify-center gap-2"
+                  onClick={() => navigate("/catalogue")}
+                >
+                  Browse Cars
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="rounded-xl px-7 h-12 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold text-sm tracking-wide transition-all active:scale-95"
+                  onClick={() => navigate("/asset-finance")}
+                >
+                  Apply for 90% Financing
+                </Button>
+              </div>
             </div>
           </div>
         </div>

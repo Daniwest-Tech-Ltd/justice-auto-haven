@@ -5,7 +5,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import Layout from "./components/Layout";
+import AdminLayout from "./components/admin/AdminLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { installGlobalSecurityGuard } from "./lib/securityGuard";
 import { useActivityTracker } from "./hooks/useActivityTracker";
 import { useSessionTimeout } from "./hooks/useSessionTimeout";
 import SessionTimeoutModal from "./components/SessionTimeoutModal";
@@ -251,6 +253,10 @@ const AppContent = () => {
 
     checkAppUpdate();
   }, []);
+
+  useEffect(() => {
+    installGlobalSecurityGuard();
+  }, []);
   useEffect(() => {
     if (isAuthPage) {
       const savedTheme = localStorage.getItem("theme") as Theme | null;
@@ -383,7 +389,15 @@ const AppContent = () => {
             path="/admin/reports"
             element={
               <ProtectedRoute requiredRole="admin">
-                <DailyReports />
+                <AdminLayout title="Daily Reports"><DailyReports /></AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/daily-reports"
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <AdminLayout title="Daily Reports"><DailyReports /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -391,7 +405,7 @@ const AppContent = () => {
             path="/admin/analytics"
             element={
               <ProtectedRoute requiredRole="admin">
-                <ActivityAnalytics />
+                <AdminLayout title="Activity Analytics"><ActivityAnalytics /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -399,7 +413,7 @@ const AppContent = () => {
             path="/admin/performance"
             element={
               <ProtectedRoute requiredRole="admin">
-                <StaffPerformance />
+                <AdminLayout title="Staff Performance"><StaffPerformance /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -407,7 +421,7 @@ const AppContent = () => {
             path="/admin/live-attendance"
             element={
               <ProtectedRoute requiredRole="admin">
-                <LiveAttendanceMonitor />
+                <AdminLayout title="Live Attendance Monitor"><LiveAttendanceMonitor /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -415,7 +429,7 @@ const AppContent = () => {
             path="/admin/orders"
             element={
               <ProtectedRoute requiredRole="admin">
-                <Orders />
+                <AdminLayout title="Orders Management"><Orders /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -423,7 +437,7 @@ const AppContent = () => {
             path="/admin/vip-analytics"
             element={
               <ProtectedRoute requiredRole="admin">
-                <VIPAnalytics />
+                <AdminLayout title="VIP Analytics"><VIPAnalytics /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -431,7 +445,7 @@ const AppContent = () => {
             path="/admin/ai-sales"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AISalesIntelligence />
+                <AdminLayout title="AI Sales Intelligence"><AISalesIntelligence /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -439,7 +453,7 @@ const AppContent = () => {
             path="/admin/otp-management"
             element={
               <ProtectedRoute requiredRole="admin">
-                <OTPManagement />
+                <AdminLayout title="OTP Management"><OTPManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -448,7 +462,7 @@ const AppContent = () => {
             path="/admin/cars"
             element={
               <ProtectedRoute requiredRole="admin">
-                <CarManagement />
+                <AdminLayout title="Vehicles Inventory"><CarManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -456,7 +470,7 @@ const AppContent = () => {
             path="/admin/motorbikes"
             element={
               <ProtectedRoute requiredRole="admin">
-                <MotorbikeManagement />
+                <AdminLayout title="Motorbikes Inventory"><MotorbikeManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -464,7 +478,7 @@ const AppContent = () => {
             path="/admin/projects"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AdminProjects />
+                <AdminLayout title="Projects & Work Done"><AdminProjects /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -472,7 +486,7 @@ const AppContent = () => {
             path="/admin/cars/add"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AddCar />
+                <AdminLayout title="Add New Vehicle"><AddCar /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -480,7 +494,7 @@ const AppContent = () => {
             path="/admin/cars/edit/:id"
             element={
               <ProtectedRoute requiredRole="admin">
-                <EditCar />
+                <AdminLayout title="Edit Vehicle"><EditCar /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -488,7 +502,7 @@ const AppContent = () => {
             path="/admin/vehicle-analytics"
             element={
               <ProtectedRoute requiredRole="admin">
-                <VehicleAnalytics />
+                <AdminLayout title="Vehicle Analytics"><VehicleAnalytics /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -496,7 +510,7 @@ const AppContent = () => {
             path="/admin/customers"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AdminCustomers />
+                <AdminLayout title="Customers Management"><AdminCustomers /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -504,7 +518,7 @@ const AppContent = () => {
             path="/admin/brands"
             element={
               <ProtectedRoute requiredRole="admin">
-                <BrandManagement />
+                <AdminLayout title="Brand Management"><BrandManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -512,7 +526,7 @@ const AppContent = () => {
             path="/admin/videos"
             element={
               <ProtectedRoute requiredRole="admin">
-                <VideoManagement />
+                <AdminLayout title="Video Management"><VideoManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -520,7 +534,7 @@ const AppContent = () => {
             path="/admin/blogs"
             element={
               <ProtectedRoute requiredRole="admin">
-                <BlogManagement />
+                <AdminLayout title="Blog Management"><BlogManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -528,7 +542,7 @@ const AppContent = () => {
             path="/admin/sales"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SalesAnalytics />
+                <AdminLayout title="Sales Analytics"><SalesAnalytics /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -536,7 +550,7 @@ const AppContent = () => {
             path="/admin/sales/forecasting"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SalesForecasting />
+                <AdminLayout title="Sales Forecasting"><SalesForecasting /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -544,7 +558,7 @@ const AppContent = () => {
             path="/admin/security"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AISecurityDashboard />
+                <AdminLayout title="AI Security Guard"><AISecurityDashboard /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -552,7 +566,7 @@ const AppContent = () => {
             path="/admin/rentals"
             element={
               <ProtectedRoute requiredRole="admin">
-                <RentalsManagement />
+                <AdminLayout title="Rentals Overview"><RentalsManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -560,7 +574,7 @@ const AppContent = () => {
             path="/admin/rental-management"
             element={
               <ProtectedRoute requiredRole="admin">
-                <RentalManagement />
+                <AdminLayout title="Rental Bookings"><RentalManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -568,7 +582,7 @@ const AppContent = () => {
             path="/admin/add-rental-car"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AddRentalCar />
+                <AdminLayout title="Add Rental Vehicle"><AddRentalCar /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -576,7 +590,7 @@ const AppContent = () => {
             path="/admin/trade-ins"
             element={
               <ProtectedRoute requiredRole="admin">
-                <TradeInsManagement />
+                <AdminLayout title="Trade-Ins Management"><TradeInsManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -584,7 +598,7 @@ const AppContent = () => {
             path="/admin/settings"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AdminSettings />
+                <AdminLayout title="System Settings"><AdminSettings /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -592,7 +606,7 @@ const AppContent = () => {
             path="/admin/social-engagement"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AdminSocialEngagement />
+                <AdminLayout title="Social Engagement"><AdminSocialEngagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -600,7 +614,7 @@ const AppContent = () => {
             path="/system-health"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SystemHealth />
+                <AdminLayout title="System Health"><SystemHealth /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -608,7 +622,7 @@ const AppContent = () => {
             path="/admin/cookie-management"
             element={
               <ProtectedRoute requiredRole="admin">
-                <CookieManagement />
+                <AdminLayout title="Cookie Management"><CookieManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -616,7 +630,7 @@ const AppContent = () => {
             path="/admin/sms"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SMSManagement />
+                <AdminLayout title="SMS Management"><SMSManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -625,7 +639,7 @@ const AppContent = () => {
             path="/admin/truecaller-simulator"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AdminTruecallerSimulator />
+                <AdminLayout title="Truecaller Simulator"><AdminTruecallerSimulator /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -633,7 +647,7 @@ const AppContent = () => {
             path="/admin/messages"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AdminMessages />
+                <AdminLayout title="Messages & Communications"><AdminMessages /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -641,7 +655,7 @@ const AppContent = () => {
             path="/admin/notes"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AdminNotes />
+                <AdminLayout title="Admin Notes"><AdminNotes /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -649,7 +663,7 @@ const AppContent = () => {
             path="/admin/backup"
             element={
               <ProtectedRoute requiredRole="admin">
-                <BackupRecovery />
+                <AdminLayout title="Backup & Recovery"><BackupRecovery /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -657,7 +671,7 @@ const AppContent = () => {
             path="/admin/payments"
             element={
               <ProtectedRoute requiredRole="admin">
-                <PaymentsManagement />
+                <AdminLayout title="Payments Management"><PaymentsManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -665,7 +679,7 @@ const AppContent = () => {
             path="/admin/asset-finance"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AssetFinanceManagement />
+                <AdminLayout title="Asset Finance Management"><AssetFinanceManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -703,15 +717,15 @@ const AppContent = () => {
             }
           />
 
-          <Route path="/staff-dashboard" element={<StaffDashboard />} />
-          <Route path="/hr-dashboard" element={<HRDashboard />} />
-          <Route path="/sales-dashboard" element={<SalesDashboard />} />
+          <Route path="/staff-dashboard" element={<ProtectedRoute requiredRole="staff"><AdminLayout title="Staff Portal"><StaffDashboard /></AdminLayout></ProtectedRoute>} />
+          <Route path="/hr-dashboard" element={<ProtectedRoute requiredRole="staff"><AdminLayout title="HR Dashboard"><HRDashboard /></AdminLayout></ProtectedRoute>} />
+          <Route path="/sales-dashboard" element={<ProtectedRoute requiredRole="staff"><AdminLayout title="Sales Dashboard"><SalesDashboard /></AdminLayout></ProtectedRoute>} />
 
           <Route
             path="/admin/sales-management"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SalesManagement />
+                <AdminLayout title="Sales Management"><SalesManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -720,7 +734,7 @@ const AppContent = () => {
             path="/admin/hr/documents"
             element={
               <ProtectedRoute requiredRole="admin">
-                <CustomerDocuments />
+                <AdminLayout title="Customer Documents"><CustomerDocuments /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -729,7 +743,7 @@ const AppContent = () => {
             path="/admin/sales-orders"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SalesOrderManagement />
+                <AdminLayout title="Sales Orders"><SalesOrderManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -737,17 +751,17 @@ const AppContent = () => {
           <Route path="/my-orders" element={<ProtectedRoute requiredRole="customer"><MyOrders /></ProtectedRoute>} />
           <Route path="/my-orders/:id" element={<ProtectedRoute requiredRole="customer"><OrderTracking /></ProtectedRoute>} />
 
-          <Route path="/admin/cars/drafts" element={<ProtectedRoute requiredRole="admin"><CarDrafts /></ProtectedRoute>} />
+          <Route path="/admin/cars/drafts" element={<ProtectedRoute requiredRole="admin"><AdminLayout title="Vehicle Drafts"><CarDrafts /></AdminLayout></ProtectedRoute>} />
 
-          <Route path="/admin/sales-prospects" element={<ProtectedRoute requiredRole="admin"><SalesProspects /></ProtectedRoute>} />
+          <Route path="/admin/sales-prospects" element={<ProtectedRoute requiredRole="admin"><AdminLayout title="Sales Prospects"><SalesProspects /></AdminLayout></ProtectedRoute>} />
 
-          <Route path="/admin/company-documents" element={<ProtectedRoute requiredRole="admin"><CompanyDocuments /></ProtectedRoute>} />
+          <Route path="/admin/company-documents" element={<ProtectedRoute requiredRole="admin"><AdminLayout title="Company Documents"><CompanyDocuments /></AdminLayout></ProtectedRoute>} />
 
           <Route
             path="/admin/hr"
             element={
               <ProtectedRoute requiredRole="admin">
-                <HRManagement />
+                <AdminLayout title="HR Management"><HRManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -755,7 +769,7 @@ const AppContent = () => {
             path="/admin/staff"
             element={
               <ProtectedRoute requiredRole="admin">
-                <StaffManagement />
+                <AdminLayout title="Staff Directory"><StaffManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -763,7 +777,7 @@ const AppContent = () => {
             path="/admin/hr/add-staff"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AddStaff />
+                <AdminLayout title="Add Staff Member"><AddStaff /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -771,7 +785,7 @@ const AppContent = () => {
             path="/admin/hr/staff-badge/:id"
             element={
               <ProtectedRoute requiredRole="admin">
-                <StaffBadge />
+                <AdminLayout title="Staff Badge"><StaffBadge /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -779,7 +793,7 @@ const AppContent = () => {
             path="/admin/hr/payroll"
             element={
               <ProtectedRoute requiredRole="admin">
-                <PayrollManagement />
+                <AdminLayout title="Payroll Management"><PayrollManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -787,7 +801,7 @@ const AppContent = () => {
             path="/admin/hr/attendance"
             element={
               <ProtectedRoute requiredRole="admin">
-                <AttendanceManagement />
+                <AdminLayout title="Attendance Logs"><AttendanceManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -795,7 +809,7 @@ const AppContent = () => {
             path="/admin/hr/business-card/:id"
             element={
               <ProtectedRoute requiredRole="admin">
-                <BusinessCard />
+                <AdminLayout title="Staff Business Card"><BusinessCard /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -804,7 +818,7 @@ const AppContent = () => {
             path="/admin/crm"
             element={
               <ProtectedRoute requiredRole="admin">
-                <CRMManagement />
+                <AdminLayout title="CRM Pipeline"><CRMManagement /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -813,7 +827,7 @@ const AppContent = () => {
             path="/system-auth-details"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SystemAuthDetails />
+                <AdminLayout title="System Auth Details"><SystemAuthDetails /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -821,7 +835,7 @@ const AppContent = () => {
             path="/system-database-details"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SystemDatabaseDetails />
+                <AdminLayout title="System Database Details"><SystemDatabaseDetails /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -829,7 +843,7 @@ const AppContent = () => {
             path="/system-storage-details"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SystemStorageDetails />
+                <AdminLayout title="System Storage Details"><SystemStorageDetails /></AdminLayout>
               </ProtectedRoute>
             }
           />
@@ -837,7 +851,7 @@ const AppContent = () => {
             path="/system-security-details"
             element={
               <ProtectedRoute requiredRole="admin">
-                <SystemSecurityDetails />
+                <AdminLayout title="System Security Details"><SystemSecurityDetails /></AdminLayout>
               </ProtectedRoute>
             }
           />

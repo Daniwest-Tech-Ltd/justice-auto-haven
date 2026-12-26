@@ -141,21 +141,14 @@ export default function HRDashboard() {
   const formatTime = (t: string | null) => t ? new Date(t).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" }) : "—";
 
   return (
-    <div className="min-h-screen bg-background">
-      <DashboardSnowfall />
-      <div className="max-w-7xl mx-auto p-4 lg:p-8 space-y-6">
-        {/* Header */}
-        <div className="flex justify-between items-center flex-wrap gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">{getGreeting(staffProfile?.first_name || user?.email?.split("@")[0] || "there")}</h1>
-            <p className="text-muted-foreground">HR Management — {currentTime.toLocaleDateString("en-KE", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} • {currentTime.toLocaleTimeString("en-KE")}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <DashboardHolidayBanner />
-            <Button variant="outline" size="icon" onClick={fetchAll}><RefreshCw className="h-4 w-4" /></Button>
-            <Button variant="outline" onClick={signOut}><LogOut className="h-4 w-4 mr-2" />Logout</Button>
-          </div>
+    <div className="space-y-6">
+      <div className="flex justify-between items-center flex-wrap gap-4">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold">{getGreeting(staffProfile?.first_name || user?.email?.split("@")[0] || "there")}</h2>
+          <p className="text-sm text-muted-foreground">HR Management — {currentTime.toLocaleDateString("en-KE", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} • {currentTime.toLocaleTimeString("en-KE")}</p>
         </div>
+        <Button variant="outline" size="sm" onClick={fetchAll}><RefreshCw className="h-4 w-4 mr-2" />Refresh</Button>
+      </div>
 
         {/* Clock In/Out */}
         {staffProfile && (
@@ -294,7 +287,6 @@ export default function HRDashboard() {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
     </div>
   );
 }

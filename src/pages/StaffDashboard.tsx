@@ -135,21 +135,14 @@ export default function StaffDashboard() {
   const hasClockedOut = todayAttendance?.clock_out;
 
   return (
-    <div className="min-h-screen bg-background">
-      <DashboardSnowfall />
-      <div className="max-w-5xl mx-auto p-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">{getGreeting(staff.first_name)}</h1>
-            <p className="text-muted-foreground capitalize">{staff.role?.replace(/_/g, " ")} • {staff.department} • {new Date().toLocaleDateString("en-KE", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <DashboardHolidayBanner />
-            <Button variant="outline" size="icon" onClick={() => { fetchStaffData(); fetchAttendance(); toast.success("Refreshed"); }}><RefreshCw className="h-4 w-4" /></Button>
-            <Button variant="outline" onClick={signOut}><LogOut className="h-4 w-4 mr-2" />Logout</Button>
-          </div>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold">{getGreeting(staff.first_name)}</h2>
+          <p className="text-sm text-muted-foreground capitalize">{staff.role?.replace(/_/g, " ")} • {staff.department} • {new Date().toLocaleDateString("en-KE", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
         </div>
+        <Button variant="outline" size="sm" onClick={() => { fetchStaffData(); fetchAttendance(); toast.success("Refreshed"); }}><RefreshCw className="h-4 w-4 mr-2" />Refresh</Button>
+      </div>
 
         {/* Clock-in/out Section */}
         <Card className="border-2">
@@ -210,7 +203,6 @@ export default function StaffDashboard() {
             </div>
           </CardContent>
         </Card>
-      </div>
     </div>
   );
 }

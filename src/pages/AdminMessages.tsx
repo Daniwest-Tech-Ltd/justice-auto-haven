@@ -167,13 +167,12 @@ const AdminMessages = () => {
   if (loading) return <LoadingScreen />;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center gap-4 mb-6">
-        <Button variant="ghost" onClick={() => navigate("/admin-dashboard")}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back
-        </Button>
-        <h1 className="text-4xl font-bold">Messages & Communications</h1>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">Messages & Communications</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Manage customer inquiries, broadcasts, and direct messages</p>
+        </div>
       </div>
 
       {/* Message Action Buttons */}

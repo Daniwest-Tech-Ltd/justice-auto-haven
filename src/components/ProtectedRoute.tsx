@@ -104,8 +104,8 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     );
   }
 
-  // Staff can access admin routes too (they see the same pages)
-  if (requiredRole === "admin" && (effectiveRole === "admin" || effectiveRole === "staff")) {
+  // Admins can access both admin and staff routes; staff can access admin/staff routes
+  if ((requiredRole === "admin" || requiredRole === "staff") && (effectiveRole === "admin" || effectiveRole === "staff")) {
     return <>{children}</>;
   }
 

@@ -7,43 +7,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { 
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
-import { Brain, BarChart3, Car, Users, DollarSign, Settings, LogOut, Ban, Trash2, MessageSquare, Bell, Home, TrendingUp, Clock, Shield, Activity, Key, Search, Grid3x3, Package, ChevronRight, FileText, Video, BookOpen, UserCog, Cookie, Database, Server, Sun, Moon, Phone, Eye, EyeOff, RefreshCw, CreditCard, ThumbsUp, Briefcase, ShieldCheck, Globe, Trophy, Smartphone } from "lucide-react";
+import { BarChart3, Car, Users, DollarSign, Ban, Trash2, Search, FileText, Eye, EyeOff, RefreshCw, Shield, Activity } from "lucide-react";
 import { useAuth, getGreeting } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import NotificationsPanel from "@/components/NotificationsPanel";
-import { LogoutConfirmModal } from "@/components/LogoutConfirmModal";
 import LoadingScreen from "@/components/LoadingScreen";
-import ParticleNetwork from "@/components/ParticleNetwork";
-import logo from "@/assets/logo.png";
-import { setTheme, Theme } from "@/lib/theme";
-import DashboardHolidayBanner, { DashboardSnowfall } from "@/components/DashboardHolidayBanner";
+import AdminLayout from "@/components/admin/AdminLayout";
 
 const AdminDashboard = () => {
   const [customers, setCustomers] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredCustomers, setFilteredCustomers] = useState<any[]>([]);
-  const [openGroups, setOpenGroups] = useState<string[]>(["dashboard"]);
-  const [showSearchResults, setShowSearchResults] = useState(false);
-  const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [currentTheme, setCurrentTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem("theme") as Theme;
-    return saved || "dark";
-  });
-  const { user, profile, role, loading, signOut } = useAuth();
+  const { user, profile, role, loading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   
@@ -173,287 +148,38 @@ const AdminDashboard = () => {
     });
   };
 
-  const handleSignOut = async () => {
-    await signOut();
-    toast({
-      title: "Logged Out",
-      description: "You have been successfully logged out",
-    });
-    navigate("/");
-  };
-
   if (loading) {
     return <LoadingScreen />;
   }
 
   if (!user || !profile || role?.role !== "admin") return null;
 
-  const menuGroups = [
-    {
-      name: "dashboard",
-      label: "Dashboard",
-      items: [
-        { title: "Overview", icon: Home, path: "/admin-dashboard" },
-        { title: "Project (Work Done)", icon: Briefcase, path: "/admin/projects" },
-        { title: "Activity Analytics", icon: Activity, path: "/admin/analytics" },
-        { title: "Sales Analytics", icon: DollarSign, path: "/admin/sales" },
-        { title: "Sales Forecasting", icon: TrendingUp, path: "/admin/sales/forecasting" },
-        { title: "AI Sales Intelligence", icon: Brain, path: "/admin/ai-sales", badge: "New" },
-      ]
-    },
-    {
-      name: "vehicle-management",
-      label: "Vehicle Management",
-      items: [
-        { title: "Vehicles", icon: Car, path: "/admin/cars" },
-        { title: "Motorbikes", icon: Car, path: "/admin/motorbikes" },
-        { title: "Vehicle Analytics", icon: TrendingUp, path: "/admin/vehicle-analytics" },
-        { title: "Brands", icon: Grid3x3, path: "/admin/brands" },
-        { title: "Trade-Ins", icon: Package, path: "/admin/trade-ins" },
-        { title: "Rental Bookings", icon: Clock, path: "/admin/rental-management" },
-        { title: "Rentals (Legacy)", icon: Clock, path: "/admin/rentals" },
-      ]
-    },
-    {
-      name: "orders-customers",
-      label: "Orders & Customers",
-      items: [
-        { title: "Orders", icon: Package, path: "/admin/orders" },
-        { title: "Customers", icon: Users, path: "/admin/customers" },
-        { title: "SMS Management", icon: Phone, path: "/admin/sms" },
-        { title: "CRM", icon: Activity, path: "/admin/crm" },
-        { title: "Messages", icon: MessageSquare, path: "/admin/messages" },
-        { title: "Staff Management", icon: UserCog, path: "/admin/staff" },
-      ]
-    },
-    {
-      name: "content-management",
-      label: "Content Management",
-      items: [
-        { title: "Videos", icon: Video, path: "/admin/videos" },
-        { title: "Blogs", icon: BookOpen, path: "/admin/blogs" },
-        { title: "Notes", icon: FileText, path: "/admin/notes" },
-        { title: "Social Engagement", icon: ThumbsUp, path: "/admin/social-engagement" },
-      ]
-    },
-    {
-      name: "business-intelligence",
-      label: "Business Intelligence",
-      items: [
-        { title: "Reports", icon: BarChart3, path: "/admin/reports" },
-        { title: "Daily Reports", icon: FileText, path: "/admin/daily-reports" },
-        { title: "Asset Finance", icon: DollarSign, path: "/admin/asset-finance" },
-        { title: "Payments", icon: CreditCard, path: "/admin/payments" },
-        { title: "AI Security", icon: Shield, path: "/admin/security" },
-      ]
-    },
-    {
-      name: "hr-internal",
-      label: "HR & Internal Systems",
-      items: [
-        { title: "HR Management", icon: UserCog, path: "/admin/hr" },
-        { title: "Company Documents", icon: FileText, path: "/admin/company-documents" },
-        { title: "Cookie Management", icon: Cookie, path: "/admin/cookie-management" },
-      ]
-    },
-    {
-      name: "system-settings",
-      label: "System Settings",
-      items: [
-        { title: "Settings", icon: Settings, path: "/admin/settings" },
-        { title: "Truecaller Simulator", icon: Smartphone, path: "/admin/truecaller-simulator" },
-        { title: "Data Backup", icon: Database, path: "/admin/settings?tab=backup" },
-        { title: "System Health", icon: Activity, path: "/system-health" },
-        { title: "Auth Details", icon: Key, path: "/system-auth-details" },
-        { title: "Database Details", icon: Database, path: "/system-database-details" },
-        { title: "Storage Details", icon: Server, path: "/system-storage-details" },
-        { title: "Security Details", icon: Shield, path: "/system-security-details" },
-      ]
-    },
-  ];
-
   return (
-    <SidebarProvider>
-      <DashboardSnowfall />
-      <div className="min-h-screen flex w-full relative overflow-hidden bg-slate-900 text-white dark:bg-slate-950">
-        <div className="absolute inset-0 z-0 pointer-events-auto opacity-100 hidden dark:block">
-          <ParticleNetwork />
-        </div>
-        
-        <Sidebar collapsible="icon" className="z-20">
-          <SidebarContent>
-            <div className="px-3 py-2">
-              <h2 className="mb-2 text-lg font-semibold">Admin Dashboard</h2>
-            </div>
-            
-            {menuGroups.map((group) => (
-              <Collapsible
-                key={group.name}
-                open={openGroups.includes(group.name)}
-                onOpenChange={() => toggleGroup(group.name)}
-                className="mb-1"
-              >
-                <SidebarGroup>
-                  <CollapsibleTrigger className="w-full">
-                    <SidebarGroupLabel className="flex items-center justify-between hover:bg-accent/50 rounded-md px-2 py-1.5 cursor-pointer group">
-                      <span>{group.label}</span>
-                      <ChevronRight 
-                        className={`h-4 w-4 transition-transform duration-200 ${
-                          openGroups.includes(group.name) ? 'rotate-90' : ''
-                        }`} 
-                      />
-                    </SidebarGroupLabel>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarGroupContent>
-                      <SidebarMenu>
-                        {group.items.map((item) => (
-                          <SidebarMenuItem key={item.title}>
-                            <SidebarMenuButton onClick={() => navigate(item.path)}>
-                              <item.icon className="h-4 w-4" />
-                              <span>{item.title}</span>
-                            </SidebarMenuButton>
-                          </SidebarMenuItem>
-                        ))}
-                      </SidebarMenu>
-                    </SidebarGroupContent>
-                  </CollapsibleContent>
-                </SidebarGroup>
-              </Collapsible>
-            ))}
-
-            <SidebarGroup>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton onClick={() => setShowLogoutModal(true)} className="text-destructive">
-                      <LogOut className="h-4 w-4" />
-                      <span>Logout</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </SidebarContent>
-        </Sidebar>
-
-        <main className="flex-1 w-full min-w-0 relative z-10 pointer-events-none">
-          <div className="pointer-events-auto h-full overflow-y-auto">
-          <header className="sticky top-0 z-30 flex h-auto flex-col border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="px-3 sm:px-6 py-3">
-              <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-                  <SidebarTrigger />
-                  <img src={logo} alt="Justice Ultimate Automobiles" className="h-8 sm:h-10 w-auto shrink-0" />
-                  <h1 className="text-sm sm:text-xl font-bold truncate hidden sm:block">Justice Ultimate Automobiles Admin Dashboard</h1>
-                  <h1 className="text-sm font-bold truncate sm:hidden">Admin Dashboard</h1>
-                </div>
-                <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
-                  <Button variant="ghost" size="icon" onClick={() => navigate("/")} title="Home">
-                    <Home className="h-5 w-5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    title={currentTheme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-                    onClick={async () => {
-                      const newTheme: Theme = currentTheme === "dark" ? "light" : "dark";
-                      setCurrentTheme(newTheme);
-                      await setTheme(newTheme, user?.id);
-                    }}
-                  >
-                    {currentTheme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                  </Button>
-                  <NotificationsPanel />
-                  <Button variant="ghost" size="icon" onClick={() => navigate("/admin/messages")}>
-                    <MessageSquare className="h-5 w-5" />
-                  </Button>
-                  <Button onClick={handleGenerateDailyReports} size="sm" disabled={isGeneratingReports} className="hidden md:inline-flex">
-                    <FileText className="h-4 w-4 mr-2" />
-                    {isGeneratingReports ? "Generating..." : "Generate Reports"}
-                  </Button>
-                  <Button onClick={handleGenerateDailyReports} size="icon" variant="outline" disabled={isGeneratingReports} className="md:hidden" title="Generate Reports">
-                    <FileText className="h-4 w-4" />
-                  </Button>
-                  <Button onClick={() => navigate("/admin/cars/add")} size="sm" className="hidden sm:inline-flex">Add Vehicle</Button>
-                  <Button onClick={() => navigate("/admin/cars/add")} size="icon" className="sm:hidden" title="Add Vehicle">
-                    <Car className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
-                <div className="relative flex-1 min-w-[160px] max-w-md">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    type="search"
-                    placeholder="Search pages..."
-                    className="pl-10"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setShowSearchResults(e.target.value.length > 0);
-                    }}
-                    onFocus={() => searchQuery.length > 0 && setShowSearchResults(true)}
-                    onBlur={() => setTimeout(() => setShowSearchResults(false), 200)}
-                  />
-                  {showSearchResults && searchQuery.length > 0 && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-popover border rounded-md shadow-lg z-50 max-h-80 overflow-y-auto">
-                      {(() => {
-                        const allPages = menuGroups.flatMap(group =>
-                          group.items.map(item => ({ ...item, groupLabel: group.label }))
-                        );
-                        const filteredPages = allPages.filter(page =>
-                          page.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          page.groupLabel.toLowerCase().includes(searchQuery.toLowerCase())
-                        );
-
-                        if (filteredPages.length === 0) {
-                          return (
-                            <div className="p-3 text-sm text-muted-foreground text-center">
-                              No pages found for "{searchQuery}"
-                            </div>
-                          );
-                        }
-
-                        return filteredPages.map((page, index) => (
-                          <button
-                            key={index}
-                            className="w-full flex items-center gap-3 px-3 py-2 hover:bg-accent text-left transition-colors"
-                            onClick={() => {
-                              navigate(page.path);
-                              setSearchQuery("");
-                              setShowSearchResults(false);
-                            }}
-                          >
-                            <page.icon className="h-4 w-4 text-muted-foreground" />
-                            <div className="flex-1">
-                              <div className="text-sm font-medium">{page.title}</div>
-                              <div className="text-xs text-muted-foreground">{page.groupLabel}</div>
-                            </div>
-                          </button>
-                        ));
-                      })()}
-                    </div>
-                  )}
-                </div>
-                <DashboardHolidayBanner />
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => {
-                    fetchCustomers();
-                    fetchRealStats();
-                    toast({ title: "Refreshed", description: "Dashboard data has been refreshed" });
-                  }}
-                  title="Refresh Dashboard"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </header>
-
-          <div className="p-3 sm:p-6 space-y-4 sm:space-y-6">
+    <AdminLayout
+      title="Admin Overview"
+      subtitle="Justice Ultimate Automobiles Command Center"
+      headerActions={
+        <>
+          <Button onClick={handleGenerateDailyReports} size="sm" disabled={isGeneratingReports} className="hidden md:inline-flex">
+            <FileText className="h-4 w-4 mr-2" />
+            {isGeneratingReports ? "Generating..." : "Generate Reports"}
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => {
+              fetchCustomers();
+              fetchRealStats();
+              toast({ title: "Refreshed", description: "Dashboard data has been refreshed" });
+            }}
+            title="Refresh Dashboard"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4 sm:space-y-6">
             <div className="flex items-center gap-3 sm:gap-4">
               <Avatar className="h-12 w-12 sm:h-16 sm:w-16 border-2 border-primary/20 shrink-0">
                 <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || "Admin"} />
@@ -720,17 +446,8 @@ const AdminDashboard = () => {
                 </Card>
               </TabsContent>
             </Tabs>
-            </div>
-          </div>
-        </main>
       </div>
-
-      <LogoutConfirmModal
-        isOpen={showLogoutModal}
-        onConfirm={handleSignOut}
-        onCancel={() => setShowLogoutModal(false)}
-      />
-    </SidebarProvider>
+    </AdminLayout>
   );
 };
 

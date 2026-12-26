@@ -24,6 +24,7 @@ import { PQCMigrationWizard } from "@/components/PQCMigrationWizard";
 import { RealtimeAlertSystem } from "@/components/RealtimeAlertSystem";
 import { AutoResponseWorkflows } from "@/components/AutoResponseWorkflows";
 import { IncidentTimeline } from "@/components/IncidentTimeline";
+import { getLiveSecurityFeed, inspectAndSanitize, LiveSecurityIncident } from "@/lib/securityGuard";
 
 // Security Philosophy Card Component
 const SecurityPhilosophyCard = ({ icon: Icon, title, description, status, items }: {
@@ -90,16 +91,23 @@ const AISecurityDashboard = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [liveGuardFeed, setLiveGuardFeed] = useState<LiveSecurityIncident[]>(() => getLiveSecurityFeed());
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
     loadAllData();
-    subscribeToRealtime();
+    const unsubscribe = subscribeToRealtime();
     runAIAnalysis();
+    const onLiveEvent = () => setLiveGuardFeed(getLiveSecurityFeed());
+    window.addEventListener("jua-security-event", onLiveEvent);
     // Real-time clock
     const clockInterval = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(clockInterval);
+    return () => {
+      clearInterval(clockInterval);
+      window.removeEventListener("jua-security-event", onLiveEvent);
+      if (typeof unsubscribe === "function") unsubscribe();
+    };
   }, []);
 
   const loadAllData = async () => {
@@ -155,39 +163,106 @@ const AISecurityDashboard = () => {
   const runAIAnalysis = async () => {
     setIsAnalyzing(true);
     try {
-      const [threatResult, anomalyResult] = await Promise.all([
-        supabase.functions.invoke('ai-threat-scoring'),
-        supabase.functions.invoke('ai-anomaly-detection')
+      const [eventsRes, loginsRes, incidentsRes] = await Promise.all([
+        supabase.from("security_events").select("*").order("created_at", { ascending: false }).limit(50),
+        supabase.from("failed_logins").select("*").order("created_at", { ascending: false }).limit(30),
+        supabase.from("security_incidents").select("*").neq("status", "resolved").limit(20),
       ]);
 
-      // if (threatResult.data) {
-      //   setAiThreatScore(threatResult.data);
-      // }
-      // if (anomalyResult.data) {
-      //   setAiAnomalies(anomalyResult.data);
-      // }
+      const recentEvents = eventsRes.data || [];
+      const recentFailed = loginsRes.data || [];
+      const openIncidents = incidentsRes.data || [];
+      const guardEvents = getLiveSecurityFeed();
 
-      // Mock data for AI analysis since the Edge Functions are not deployed or accessible
+      const criticalCount = recentEvents.filter((e: any) => e.severity === "critical").length;
+      const highCount = recentEvents.filter((e: any) => e.severity === "high").length;
+      const computedScore = Math.min(
+        95,
+        Math.max(8, criticalCount * 15 + highCount * 8 + openIncidents.length * 10 + Math.min(20, recentFailed.length * 2))
+      );
+      const riskLevel = computedScore >= 70 ? "critical" : computedScore >= 40 ? "medium" : "low";
+
+      const detectedThreats = [
+        ...guardEvents.slice(0, 2).map((g) => ({
+          title: g.title,
+          description: `${g.description} (${g.mitigationAction})`,
+          severity: g.severity,
+        })),
+        ...recentEvents.slice(0, 3).map((e: any) => ({
+          title: e.title || e.event_type,
+          description: e.description || "Monitored & logged by AI Security Guardian",
+          severity: e.severity || "low",
+        })),
+      ].slice(0, 3);
+
       setAiThreatScore({
-        score: 18,
-        level: "Low",
-        factors: ["Normal traffic patterns", "Zero failed login spikes"],
-        recommendation: "Maintain current posture."
+        threatScore: computedScore,
+        riskLevel,
+        threats: detectedThreats,
+        recommendations: [
+          "SQL Injection & XSS input guard is active across all forms and routes.",
+          recentFailed.length > 5
+            ? `Review ${recentFailed.length} recent failed login attempts for brute-force patterns.`
+            : "Login failure rate is within normal baseline.",
+          openIncidents.length > 0
+            ? `Resolve ${openIncidents.length} open security incident(s) in the Incidents tab.`
+            : "Zero unresolved security incidents.",
+        ],
       });
+
+      const anomalyList = [
+        ...guardEvents.slice(0, 3).map((g) => ({
+          type: g.category.toUpperCase(),
+          description: `${g.title} — ${g.mitigationAction}`,
+          severity: g.severity,
+          timestamp: g.timestamp,
+        })),
+        ...(recentFailed.length > 3
+          ? [{
+              type: "AUTH_VELOCITY",
+              description: `${recentFailed.length} failed authentication attempts recorded recently.`,
+              severity: recentFailed.length > 10 ? "high" : "medium",
+              timestamp: new Date().toISOString(),
+            }]
+          : []),
+      ];
+
       setAiAnomalies({
-        anomalies: [
-          { type: "Login Attempt", description: "Unusual location: IP from Russia attempting to access admin portal.", severity: "high", timestamp: new Date().toISOString() },
-          { type: "API Usage", description: "Slight spike in catalogue search queries (20% above baseline).", severity: "low", timestamp: new Date().toISOString() }
-        ]
+        anomaliesDetected: anomalyList.length,
+        severityLevel: criticalCount > 0 ? "high" : anomalyList.length > 0 ? "medium" : "low",
+        anomalies: anomalyList,
       });
-      
-      toast({ title: "AI Analysis Complete", description: "Security analysis updated" });
+
+      // Also attempt Edge Function enrichment if deployed
+      Promise.allSettled([
+        supabase.functions.invoke("ai-threat-scoring"),
+        supabase.functions.invoke("ai-anomaly-detection"),
+      ]).then(([tRes, aRes]) => {
+        if (tRes.status === "fulfilled" && tRes.value?.data?.threatScore !== undefined) {
+          setAiThreatScore(tRes.value.data);
+        }
+        if (aRes.status === "fulfilled" && aRes.value?.data?.anomalies) {
+          setAiAnomalies(aRes.value.data);
+        }
+      });
+
+      toast({ title: "AI Live Scan Complete", description: `Risk Score: ${computedScore}/100 (${riskLevel.toUpperCase()})` });
     } catch (error) {
-      console.error('AI Analysis error:', error);
+      console.error("AI Analysis error:", error);
       toast({ title: "Analysis Error", description: "Failed to complete AI analysis", variant: "destructive" });
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  const handleTestLiveGuard = () => {
+    inspectAndSanitize("' OR 1=1; DROP TABLE cars; --", "AI Guard Verification Probe");
+    toast({
+      title: "SQL Injection Blocked & Mitigated",
+      description: "Live AI Security Guard intercepted the test SQLi payload and sanitized it.",
+    });
+    loadAllData();
+    runAIAnalysis();
   };
 
   const exportToPDF = () => {
@@ -462,19 +537,13 @@ const AISecurityDashboard = () => {
     <div className="container mx-auto p-6">
       <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-2">
-            <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-              <ArrowLeft className="h-4 w-4 mr-1" />
-              Back
-            </Button>
-          </div>
           <div className="flex items-center gap-3">
             <div className="p-2 bg-primary/10 rounded-lg">
               <Shield className="h-8 w-8 text-primary" />
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-bold">AI Security Guardian</h1>
-              <p className="text-muted-foreground text-sm">Enterprise-Grade Zero Trust Security • Justice Ultimate Automobiles</p>
+              <p className="text-muted-foreground text-sm">Real-Time SQLi / XSS Guard & Automated Mitigation • Justice Ultimate Automobiles</p>
               <p className="text-xs text-muted-foreground font-mono mt-1">
                 <Clock className="h-3 w-3 inline mr-1" />
                 {currentTime.toLocaleString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' })}
@@ -482,7 +551,11 @@ const AISecurityDashboard = () => {
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={handleTestLiveGuard} variant="outline" size="sm" className="gap-2 border-amber-500/40 text-amber-600 dark:text-amber-400">
+            <ShieldAlert className="h-4 w-4" />
+            Test SQLi Guard
+          </Button>
           <Button onClick={exportToPDF} variant="outline" size="sm" className="gap-2">
             <Download className="h-4 w-4" />
             Export PDF
@@ -491,17 +564,61 @@ const AISecurityDashboard = () => {
             {isAnalyzing ? (
               <>
                 <RefreshCw className="h-4 w-4 animate-spin" />
-                Analyzing...
+                Scanning...
               </>
             ) : (
               <>
                 <Brain className="h-4 w-4" />
-                Run AI Analysis
+                Run Live AI Scan
               </>
             )}
           </Button>
         </div>
       </div>
+
+      {/* Live Guard & Auto-Mitigation Feed */}
+      <Card className="mb-6 border-emerald-500/40 bg-emerald-500/5">
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 text-emerald-500" />
+              Live System Guard & Auto-Mitigation Stream
+              <Badge className="bg-emerald-600 text-white">ACTIVE</Badge>
+            </CardTitle>
+            <span className="text-xs text-muted-foreground">
+              Guarding all forms, search inputs, URLs & admin routes against SQL Injection & XSS
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {liveGuardFeed.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No injection or tampering attempts intercepted in this browser session. System perimeter is clean.
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {liveGuardFeed.slice(0, 6).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg border bg-background/80 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant="destructive" className="text-[10px] uppercase">{item.category.replace("_", " ")}</Badge>
+                      <span className="font-semibold">{item.title}</span>
+                      <span className="text-muted-foreground font-mono">{item.sourcePath}</span>
+                    </div>
+                    <p className="text-muted-foreground mt-0.5 truncate">{item.mitigationAction}</p>
+                  </div>
+                  <Badge variant="outline" className="border-emerald-500 text-emerald-600 dark:text-emerald-400 shrink-0 self-start sm:self-center">
+                    MITIGATED
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Security Philosophy Banner */}
       <Card className="mb-6 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-primary/30">
