@@ -141,6 +141,11 @@ const Support = lazyWithRetry(() => import("./pages/Support"));
 const HelpCenter = lazyWithRetry(() => import("./pages/HelpCenter"));
 const BookAppointment = lazyWithRetry(() => import("./pages/BookAppointment"));
 const About = lazyWithRetry(() => import("./pages/About"));
+const Market = lazyWithRetry(() => import("./pages/Market"));
+const MarketShell = lazyWithRetry(() => import("./pages/MarketShell"));
+const MarketBuyers = lazyWithRetry(() => import("./pages/MarketBuyers"));
+const MarketSellers = lazyWithRetry(() => import("./pages/MarketSellers"));
+const MarketWeekly = lazyWithRetry(() => import("./pages/MarketWeekly"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -328,6 +333,12 @@ const AppContent = () => {
           <Route path="/videos" element={<Layout><Videos /></Layout>} />
           <Route path="/blogs" element={<Layout><Blogs /></Layout>} />
           <Route path="/about" element={<Layout><About /></Layout>} />
+          <Route path="/market" element={<Layout><MarketShell /></Layout>}>
+            <Route index element={<Market />} />
+            <Route path="buyers" element={<MarketBuyers />} />
+            <Route path="sellers" element={<MarketSellers />} />
+            <Route path="weekly" element={<MarketWeekly />} />
+          </Route>
           <Route path="/terms" element={<Layout><TermsOfUse /></Layout>} />
           <Route path="/terms-of-use" element={<Layout><TermsOfUse /></Layout>} />
           <Route path="/privacy" element={<Layout><PrivacyPolicy /></Layout>} />

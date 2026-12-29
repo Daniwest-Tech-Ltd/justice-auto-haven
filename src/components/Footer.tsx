@@ -187,7 +187,8 @@ const Footer = () => {
                 { to: "/asset-finance", label: "Car Loans" },
                 { to: "/trade-in", label: "Exchange Your Car" },
                 { to: "/motorbikes", label: "Motorbikes" },
-                { to: "/videos", label: "Car Videos" }
+                { to: "/videos", label: "Car Videos" },
+                { to: "/market", label: "Market Intelligence" }
               ].map((link) => (
                 <li key={link.label}>
                   <Link to={link.to} className="text-[11px] font-black text-slate-300 hover:text-brand-red transition-all flex items-center group uppercase tracking-widest">

@@ -1,5 +1,8 @@
 project_id = "ccsfhblxkmyqdqqcgitt"
 
+[functions.market-intelligence-search]
+verify_jwt = false
+
 [functions.generate-system-documentation]
 verify_jwt = false
 
